@@ -26,12 +26,12 @@ export function createHost({ mode = 'peer', code, onPlayers = () => {}, onInput 
   const setStatus = (s) => { if (status !== s) { status = s; onStatus(s); } };
 
   function handle(from, data, sender, src) {
-    if (!validMessage(data)) return;
+    if (!validMessage(data)) return false;
     if (data.t === 'hello') {
       let p = players.get(data.pid);
-      if (!p && players.size >= MAX_PLAYERS) return;
+      if (!p && players.size >= MAX_PLAYERS) return false;
       // A seat belongs to the page that claimed it: a second page may only take it over once the first has gone quiet.
-      if (p && p.src !== undefined && p.src !== src && performance.now() - p.last < 3000) return;
+      if (p && p.src !== src && performance.now() - p.last < 3000) return false;
       const isNew = !p;
       p = p || { pid: data.pid };
       Object.assign(p, { name: data.name, color: data.color, shape: data.shape, last: performance.now(), send: sender, src });
@@ -39,13 +39,14 @@ export function createHost({ mode = 'peer', code, onPlayers = () => {}, onInput 
       sender({ t: 'welcome', pid: p.pid });
       if (isNew) notifyPlayers();
       onInput(p.pid, { t: 'hello' });
-      return;
+      return true;
     }
     const p = players.get(from);
-    if (!p) return;
+    if (!p || p.src !== src) return false;
     p.last = performance.now(); p.send = sender;
-    if (data.t === 'ping') return;
+    if (data.t === 'ping') return true;
     onInput(p.pid, data);
+    return true;
   }
 
   function startLocal() {
@@ -75,7 +76,10 @@ export function createHost({ mode = 'peer', code, onPlayers = () => {}, onInput 
     peer.on('connection', (conn) => {
       let pid = null;
       const send = (msg) => { try { if (conn.open) conn.send(msg); } catch (e) { /* ignore */ } };
-      conn.on('data', (d) => { if (d && d.t === 'hello' && !pid) pid = d.pid; handle(pid, d, send, conn.peer); });
+      conn.on('data', (d) => {
+        if (d && d.t === 'hello') { if (!pid || pid === d.pid) { if (handle(d.pid, d, send, conn.peer)) pid = d.pid; } return; }
+        handle(pid, d, send, conn.peer);
+      });
     });
   }
 
