@@ -62,3 +62,8 @@ Work done: read the three files, read all of `js/`, `css/`, `controller.html`, `
 
 - Session total at the end of step 2 (steps 1 and 2 together, same session): calls 40, input 82, output 51206, cache read 8253164, cache write 208051 Sonnet $1.858, Opus 5.5 equivalent $3.715 
 - Context at end of step 2: about 250k of 1M. No compaction.
+
+## Finishing pass step 4 (Sonnet, 2026-12-19): TV test app
+
+- Built `~/Projects/junk-to-jet-tv` (package app.junktojet.tv, local git only) from the Leap Street wrapper; APK builds. Install and fps reading are pending because the Chromecast was unreachable (no adb mDNS service, port 5555 refused: Wireless debugging is off).
+- Session total so far (steps 1 to 4): calls 78, input 158, output 86384, cache read 20455777, cache write 311147 Sonnet $3.688, Opus 5.5 equivalent $7.375 
