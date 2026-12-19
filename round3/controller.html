@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Junk to Jet controller</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#2A2A44">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="stylesheet" href="./css/controller.css">
+</head>
+<body>
+<div id="banner" hidden>Reconnecting…</div>
+
+<section id="join" class="pg">
+  <h1>Junk to Jet</h1>
+  <p class="lbl">Room code on the TV</p>
+  <div id="code" class="code"><input maxlength="1" inputmode="text" autocapitalize="characters" autocomplete="off" aria-label="Letter 1"><input maxlength="1" inputmode="text" autocapitalize="characters" autocomplete="off" aria-label="Letter 2"><input maxlength="1" inputmode="text" autocapitalize="characters" autocomplete="off" aria-label="Letter 3"><input maxlength="1" inputmode="text" autocapitalize="characters" autocomplete="off" aria-label="Letter 4"></div>
+  <p class="lbl">Your name</p>
+  <input id="name" maxlength="10" autocomplete="off" placeholder="Name" aria-label="Your name">
+  <p class="lbl">Your color and shape</p>
+  <div id="picks" class="picks"></div>
+  <button id="joinbtn" class="big go">JOIN</button>
+  <p id="joinmsg" class="msg"></p>
+</section>
+
+<section id="play" class="pg" hidden>
+  <div id="who" class="who"></div>
+  <div id="garage" class="scr" hidden>
+    <div class="coins" id="coins"></div>
+    <div class="row3">
+      <button class="card" data-b="buy-launcher" id="b-launcher"><span class="t">LAUNCHER</span><span class="p" id="p-launcher"></span></button>
+      <button class="card" data-b="buy-car" id="b-car"><span class="t" id="t-car">CAR</span><span class="p" id="p-car"></span></button>
+      <button class="card" data-b="buy-coins" id="b-coins"><span class="t">COINS</span><span class="p" id="p-coins"></span></button>
+    </div>
+    <button class="big go" data-b="go" id="b-go">GO!</button>
+  </div>
+  <div id="aim" class="scr" hidden><button class="huge" id="b-aim">PULL!</button></div>
+  <div id="run" class="scr" hidden>
+    <div class="steer"><button class="half" id="b-left" aria-label="Steer left"><span>◀</span></button><button class="half" id="b-right" aria-label="Steer right"><span>▶</span></button></div>
+    <button class="pause" data-b="back" aria-label="Pause">II</button>
+  </div>
+  <div id="okp" class="scr" hidden><button class="huge" data-b="ok" id="b-ok">OK</button></div>
+  <div id="spec" class="scr" hidden>
+    <div class="next" id="next"></div>
+    <button class="huge cheer" data-b="cheer">CHEER!</button>
+  </div>
+</section>
+<script src="./vendor/peerjs.min.js"></script>
+<script type="module" src="./js/controller.js"></script>
+</body>
+</html>
