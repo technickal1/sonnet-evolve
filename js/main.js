@@ -47,7 +47,7 @@ let carScale = 1, popT = 0, shake = 0, fovKick = 0;
 
 // ---------- state ----------
 let phase = 'garage', run = null, armed = false, held = 0, power = 0, loft = 0.5, pull = 0, lastLoftInput = 0;
-let pausedFrom = null, endTimer = 0, clock = 0, lastNet = 0, engineOn = false;
+let aimT = 0, pausedFrom = null, endTimer = 0, clock = 0, lastNet = 0, engineOn = false;
 const camPos = new THREE.Vector3(-8, 3.5, -6), camLook = new THREE.Vector3(0, 1.5, 0);
 const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
 
@@ -59,7 +59,7 @@ function toGarage() {
   ui.show('garage'); ui.garage(save);
 }
 function toAim() {
-  phase = 'aim'; armed = false; held = 0; power = 0; loft = 0.5; pull = 0;
+  phase = 'aim'; armed = false; aimT = 0; held = 0; power = 0; loft = 0.5; pull = 0;
   world.reset(); world.slingVisible(true); showCar(startTier(save.car));
   ui.show('aim'); audio.unlock();
 }
@@ -128,7 +128,8 @@ function menuInput() {
 
 function updateAim(dt) {
   if (input.pressed.back) { toGarage(); return; }
-  if (!armed) { if (!input.held.ok) armed = true; }
+  aimT += dt;
+  if (!armed && (!input.held.ok || aimT > 0.6)) armed = true;   // OK from the garage must be released first
   if (input.pressed.up || input.pressed.down) {
     loft = Math.max(0, Math.min(1, loft + (input.pressed.up ? 0.25 : -0.25))); audio.sfx.tick();
   }
