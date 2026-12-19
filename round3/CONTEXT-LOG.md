@@ -57,3 +57,8 @@ Context loss: none. No compaction; the window peaked near 300k of 400k tokens.
 Round 3 running total: Opus plan $2.57 + Sonnet build $5.64 + Sonnet review about $2.17 = **about $10.38**. With the build and review priced as Opus 5.5 it would be $2.57 + $11.28 + about $4.34 = **about $18.19**.
 
 Work done: read the three files, read all of `js/`, `css/`, `controller.html`, `sw.js`; timed the JS side with CPU throttling (1x and 6x); screenshots of the TV flow; fixed the items in STATUS.md "Step 4 review"; ran unit tests, `smoke`, `pwa` and the extended `controller` e2e. Did not rerun `loop.mjs`, `cars.mjs`, `world.mjs` (minutes each under software rendering; nothing they cover changed).
+
+## Finishing pass step 2 (Sonnet, 2026-12-19): STATUS leftovers
+
+- Session total at the end of step 2 (steps 1 and 2 together, same session): calls 40, input 82, output 51206, cache read 8253164, cache write 208051 Sonnet $1.858, Opus 5.5 equivalent $3.715 
+- Context at end of step 2: about 250k of 1M. No compaction.
