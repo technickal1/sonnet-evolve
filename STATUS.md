@@ -8,7 +8,7 @@ Phone remote: https://technickal1.github.io/sonnet-evolve/controller.html (type 
 | 1. Repo, clone, Pages | done |
 | 2. PLAN.md | done |
 | 3. Implement and push | done, live, headless checks pass |
-| 4. Self-review and fix | not started (needs a fresh thread, see below) |
+| 4. Self-review and fix | done, pushed |
 
 ## What works (verified headless, Chromium with software GL)
 
@@ -27,14 +27,21 @@ Phone remote: https://technickal1.github.io/sonnet-evolve/controller.html (type 
 - Sound (WebAudio) was not listened to, only checked for errors.
 - iPad Safari and Android PWA install were not tried on real devices.
 
-## Step 4 review checklist (do in a fresh thread, from the repo files)
+## Step 4 review: fixed
 
-1. Read PLAN.md "Review checklist" and run it. Start with the questions below.
-2. Governor: quality scale can never recover if the first seconds are slow (shader compile). Consider ignoring the first 3 seconds.
-3. `world.collide` uses `run._pd`; after a pause or long frame check nothing is skipped or double counted.
-4. Run end: car can stop on a hill crest with v below 1.2 only while grounded; confirm it never soft-locks on grass at the world edge.
-5. Garage camera still shows sling posts in front of the car at some orbit angles; consider a fixed 3/4 view.
-6. Colorblind check: coins (disc), hazards (striped box), pads (chevrons), gates (arch with text) are shape-distinct. Verify with a simulated filter.
-7. TV text sizes at 1920x1080 and 960x540 (dpr 2). Focus ring visible on every focusable item.
-8. A QR code for the controller URL would help on the TV. Not built.
-9. Service worker precache list must stay in sync with files; bump VERSION when files change.
+1. **Real bug:** after AGAIN the old run was still referenced, so the world streamed to the old distance and the start road vanished. `toAim` now clears it.
+2. **Real bug:** evolve gate 0 could stay "passed" from the previous run and never trigger. Gates now reset with the world.
+3. Resolution governor ignored the first 4 seconds (shader compile), lowers only under 26 fps, recovers slower. Avoids a TV getting stuck blurry.
+4. TV detection also treats Android with no touch points as a TV.
+5. HUD and aim meter DOM writes are cached (no per-frame style writes when nothing changed); sling band math no longer allocates per frame.
+6. A phone's keep-alive packets no longer flip the on-screen hint from "remote" to "phone".
+7. Arc coins no longer peak out of reach (the car cannot jump); clouds sway instead of wrapping with a pop.
+8. HUD hidden while aiming (it showed stale numbers, even "-6 m"); distance never shows negative.
+9. Service worker version bumped to v2.
+
+## Known gaps (not fixed)
+
+- No QR code for the controller URL; the TV shows the short URL and the 4 letter code.
+- Sound needs a real key or touch press on the big screen to start (browser autoplay rule). If only a phone controller or gamepad is used, the TV page stays silent until the remote is pressed once.
+- Real Chromecast fps, sound quality, iPad Safari and Android PWA install are untested on hardware.
+- Colorblind simulation was not run; shape, pattern and text cues are in place by design.

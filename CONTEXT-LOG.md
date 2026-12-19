@@ -40,3 +40,17 @@ Context window: 400,000 tokens. Auto-compact at 92%. Stop threshold I was given:
 - Calls 57, input 118, output 117,965, cache read 11,190,470, cache write 230,802
 - Sonnet $2.876, Opus 5.5 equivalent $5.752
 - Caveat: these totals come from the session transcript and can lag by the last call or two.
+
+## Step 4: self-review and fixes
+
+- Read the code with fresh eyes against STATUS.md and PLAN.md, fixed 9 issues (listed in STATUS.md), retested the AGAIN flow,
+  a second-run evolve gate, and chunk build cost (0.3 ms on desktop), pushed.
+- Note: this step ran in the same session as step 3 (the coordinator asked for it here), so there was no fresh-thread reset.
+- Tokens: calls 8, input 18, output 13,991, cache read 2,270,430, cache write 15,863
+- Cost: Sonnet $0.407, same tokens at Opus 5.5 $0.813
+- Context at end: about 295k of 400k (74%). No compaction, no context loss.
+
+## Running total after step 4 (measured before this log entry and the final post, so a few calls short)
+
+- Calls 65, input 136, output 131,956, cache read 13,460,900, cache write 246,665
+- Sonnet $3.283, Opus 5.5 equivalent $6.565
