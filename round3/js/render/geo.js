@@ -58,7 +58,15 @@ export function createMaterials() {
   return {
     body: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
     basic: new THREE.MeshBasicMaterial({ vertexColors: true }),
-    points: new THREE.PointsMaterial({ size: 0.45, vertexColors: true, sizeAttenuation: true }),
+    points: roundPoints(new THREE.PointsMaterial({ size: 0.45, vertexColors: true, sizeAttenuation: true })),
     shadow: new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }),
   };
+}
+
+// Points are squares by default; cut the corners so smoke, sparks and confetti read as round dots (no texture needed).
+function roundPoints(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'void main() {\n  if (length(gl_PointCoord - vec2(0.5)) > 0.5) discard;');
+  };
+  return mat;
 }

@@ -396,7 +396,7 @@ export function createWorld(scene, quality, materials) {
       for (const s of slots) { s.index = null; s.chunk = null; s.mesh.geometry.setDrawRange(0, 0); }
       itemById.clear(); flying.length = 0;
       ensure(0);
-      if (best > CH) buildGate(best); else gate.visible = false;
+      if (best > 20) buildGate(best); else gate.visible = false;
       setBand(0);
       updateSky(0);
     },
@@ -410,10 +410,12 @@ export function createWorld(scene, quality, materials) {
         if (!s.chunk) continue;
         for (const it of s.chunk.items) {
           if (it.taken || it.z < zMin || it.z > zMax) continue;
-          if (it.kind === 'coin') put('coin', it.x, 1.15 + 0.1 * Math.sin(time * 3 + it.z), it.z, time * 3.5 + it.z * 0.4, 1, 1, 1);
-          else if (it.kind === 'boost') put('boost', it.x, 0.01, it.z, 0, it.w, 1, it.len);
+          // Far items grow a little so they stay readable at Skylark speeds; they are normal size within 50 m.
+          const f = 1 + Math.min(1.6, Math.max(0, (it.z - carZ - 50) / 110));
+          if (it.kind === 'coin') put('coin', it.x, 1.15 * f + 0.1 * Math.sin(time * 3 + it.z), it.z, time * 3.5 + it.z * 0.4, f, f, f);
+          else if (it.kind === 'boost') put('boost', it.x, 0.01, it.z, 0, it.w * Math.min(f, 1.8), 1, it.len);
           else if (it.kind === 'ramp') put('ramp', it.x, 0, it.z, 0, it.w, 1.1, it.len);
-          else put(it.variant ? 'cones' : 'bale', it.x, 0, it.z, 0, 1, 1, 1);
+          else put(it.variant ? 'cones' : 'bale', it.x, 0, it.z, 0, f, f, f);
         }
       }
       for (let i = flying.length - 1; i >= 0; i--) {
