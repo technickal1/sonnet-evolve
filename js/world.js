@@ -2,7 +2,7 @@
 // sling, far mountains, clouds and a small particle pool. Forward is -Z; "d" is distance along the road.
 import * as THREE from '../vendor/three.module.min.js';
 import { hillH, hillSlope, ROAD_HALF } from './sim.js';
-import { mat } from './cars.js';
+import { mat, mergeParts, vcMatFlat, geos } from './cars.js';
 
 export const CHUNK = 60, ROWS = 15, ROW_LEN = CHUNK / ROWS;
 const MAXC = 26, MAXH = 4, MAXP = 2, MAXT = 18, MAXR = 6;
@@ -55,38 +55,28 @@ export class World {
     this.scene.fog = new THREE.Fog(0xd6efff, 140, this.tv ? 400 : 480);
   }
   buildFar() {
-    this.far = new THREE.Group(); this.scene.add(this.far);
     const r = rng(77);
     const cols = [0x7f93c4, 0x8f86bd, 0x6f8fb8, 0x9aa5d0];
+    const cone = (seg) => new THREE.ConeGeometry(1, 1, seg);
+    const parts = [];
     for (let i = 0; i < 14; i++) {
-      const rad = 90 + r() * 120, h = 70 + r() * 150;
-      const m = new THREE.Mesh(new THREE.ConeGeometry(rad, h, 5 + (i % 3)), mat(cols[i % cols.length], { flatShading: true }));
-      const side = i % 2 ? 1 : -1;
-      m.position.set(side * (180 + r() * 420), h / 2 - 8, -(330 + r() * 160));
-      m.rotation.y = r() * 3;
-      this.far.add(m);
-      // snow cap
-      if (h > 130) {
-        const cap = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.3, h * 0.28, 5 + (i % 3)), mat(0xffffff));
-        cap.position.copy(m.position); cap.position.y = m.position.y + h * 0.36; cap.rotation.y = m.rotation.y; this.far.add(cap);
-      }
+      const rad = 90 + r() * 120, h = 70 + r() * 150, side = i % 2 ? 1 : -1, seg = 5 + (i % 3), ry = r() * 3;
+      const px = side * (180 + r() * 420), pz = -(330 + r() * 160);
+      parts.push({ geo: cone(seg), color: cols[i % cols.length], pos: [px, h / 2 - 8, pz], scale: [rad, h, rad], rot: [0, ry, 0] });
+      if (h > 130) parts.push({ geo: cone(seg), color: 0xffffff, pos: [px, h / 2 - 8 + h * 0.36, pz], scale: [rad * 0.3, h * 0.28, rad * 0.3], rot: [0, ry, 0] });
     }
-    // centre-ish distant hills so the road end is not empty
-    for (let i = 0; i < 5; i++) {
-      const m = new THREE.Mesh(new THREE.ConeGeometry(110, 50 + r() * 40, 6), mat(0x7aa888, { flatShading: true }));
-      m.position.set(-160 + i * 80, 10, -420 - r() * 40); this.far.add(m);
+    for (let i = 0; i < 5; i++) parts.push({ geo: cone(6), color: 0x7aa888, pos: [-160 + i * 80, 10, -420 - r() * 40], scale: [110, 50 + r() * 40, 110] });
+    this.far = new THREE.Group(); this.scene.add(this.far);
+    const fm = new THREE.Mesh(mergeParts(parts), vcMatFlat); fm.frustumCulled = false; this.far.add(fm);
+    // clouds: one merged, unlit, slightly see-through mesh
+    const ico = new THREE.IcosahedronGeometry(1, 0), cparts = [];
+    for (let i = 0; i < 12; i++) {
+      const cx = (r() - 0.5) * 700, cy = 70 + r() * 70, cz = -(80 + r() * 380);
+      for (let j = 0; j < 3; j++) cparts.push({ geo: ico, color: 0xffffff, pos: [cx + (j - 1) * 9, cy + r() * 2, cz + r() * 3], scale: [10 + r() * 8, 4 + r() * 3, 6 + r() * 4] });
     }
     this.clouds = new THREE.Group(); this.scene.add(this.clouds);
-    const cm = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, transparent: true, opacity: 0.92 });
-    for (let i = 0; i < 12; i++) {
-      const g = new THREE.Group();
-      for (let j = 0; j < 3; j++) {
-        const b = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), cm);
-        b.scale.set(10 + r() * 8, 4 + r() * 3, 6 + r() * 4); b.position.set((j - 1) * 9, r() * 2, r() * 3); g.add(b);
-      }
-      g.position.set((r() - 0.5) * 700, 70 + r() * 70, -(80 + r() * 380));
-      this.clouds.add(g);
-    }
+    const cl = new THREE.Mesh(mergeParts(cparts), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, transparent: true, opacity: 0.92 }));
+    cl.frustumCulled = false; this.clouds.add(cl);
   }
 
   // ---------- road chunks ----------
@@ -100,7 +90,7 @@ export class World {
       geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(vN * 3), 3));
       const idx = new Uint16Array(quadsPer * 6);
       for (let q = 0; q < quadsPer; q++) { const b = q * 4, i = q * 6;
-        idx[i] = b; idx[i + 1] = b + 2; idx[i + 2] = b + 1; idx[i + 3] = b + 1; idx[i + 4] = b + 2; idx[i + 5] = b + 3; }
+        idx[i] = b; idx[i + 1] = b + 1; idx[i + 2] = b + 2; idx[i + 3] = b + 1; idx[i + 4] = b + 3; idx[i + 5] = b + 2; }
       geo.setIndex(new THREE.BufferAttribute(idx, 1));
       const mesh = new THREE.Mesh(geo, this.roadMat);
       mesh.frustumCulled = false;
@@ -194,10 +184,13 @@ export class World {
     });
     for (let k = 0; k < 2; k++) {
       const g = new THREE.Group();
-      const pm = mat(0xCC79A7);
-      for (const sx of [-4.9, 4.9]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.9, 8, 0.9), pm); p.position.set(sx, 4, 0); g.add(p);
-        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.2, 0.95), mat(0xffffff)); stripe.position.set(sx, 2, 0); g.add(stripe);
-        const stripe2 = stripe.clone(); stripe2.position.y = 5; g.add(stripe2); }
+      const gp = [];
+      for (const sx of [-4.9, 4.9]) {
+        gp.push({ geo: geos.box, color: 0xCC79A7, pos: [sx, 4, 0], scale: [0.9, 8, 0.9] });
+        gp.push({ geo: geos.box, color: 0xffffff, pos: [sx, 2, 0], scale: [0.95, 1.2, 0.95] });
+        gp.push({ geo: geos.box, color: 0xffffff, pos: [sx, 5, 0], scale: [0.95, 1.2, 0.95] });
+      }
+      g.add(new THREE.Mesh(mergeParts(gp), new THREE.MeshLambertMaterial({ vertexColors: true })));
       const beam = new THREE.Mesh(new THREE.BoxGeometry(10.8, 1.6, 0.9), new THREE.MeshBasicMaterial({ map: arch }));
       beam.position.y = 8; g.add(beam);
       const f = new THREE.Mesh(new THREE.PlaneGeometry(9, 7), new THREE.MeshBasicMaterial({ map: field, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
@@ -244,7 +237,8 @@ export class World {
     for (let i = 0; i < N; i++) this.pPos[i * 3 + 1] = -999;
     g.setAttribute('position', new THREE.BufferAttribute(this.pPos, 3));
     g.setAttribute('color', new THREE.BufferAttribute(this.pCol, 3));
-    this.points = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.1, vertexColors: true, sizeAttenuation: true, depthWrite: false, transparent: true }));
+    const dot = canvasTex(32, 32, (c) => { c.fillStyle = '#fff'; c.beginPath(); c.arc(16, 16, 14, 0, 6.3); c.fill(); });
+    this.points = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.34, map: dot, alphaTest: 0.4, vertexColors: true, sizeAttenuation: true, depthWrite: false }));
     this.points.frustumCulled = false; this.scene.add(this.points);
   }
   burst(x, y, z, hex, n, speed) {

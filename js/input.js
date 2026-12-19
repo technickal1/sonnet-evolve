@@ -2,12 +2,13 @@
 // Logical buttons: left right up down ok back
 const NAMES = ['left', 'right', 'up', 'down', 'ok', 'back'];
 const src = {};            // source name -> { button: bool }
-const held = {}, prev = {}, pressed = {}, released = {};
+const held = {}, prev = {}, pressed = {}, released = {}, latch = {};
 NAMES.forEach((n) => { held[n] = prev[n] = pressed[n] = released[n] = false; });
 export const input = { held, pressed, released, device: 'keys', touchDY: 0, touchActive: false };
 
 export function setSrc(name, button, down) {
   (src[name] = src[name] || {})[button] = !!down;
+  if (down) latch[button] = true;   // a tap shorter than one frame still counts once
 }
 export function clearSrc(name) { src[name] = {}; }
 
@@ -89,6 +90,7 @@ export function pollInput() {
   for (const n of NAMES) {
     let h = false;
     for (const k in src) if (src[k][n]) { h = true; break; }
+    if (latch[n]) { h = true; latch[n] = false; }
     prev[n] = held[n]; held[n] = h;
     pressed[n] = h && !prev[n]; released[n] = !h && prev[n];
   }

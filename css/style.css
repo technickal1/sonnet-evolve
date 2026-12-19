@@ -63,19 +63,19 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8cc8f0; col
 
 /* aim */
 #aim { justify-content: flex-end; align-items: center; }
-.aim-panel { background: var(--panel); border-radius: 1.2rem; padding: .8rem 1.4rem 1rem; width: min(46rem, 94vw); text-align: center; border: .12em solid rgba(255,255,255,.25); margin-bottom: .5vh; }
-.aim-title { font-size: 1.3rem; letter-spacing: .08em; color: var(--yel); }
-.meter { position: relative; height: 2.2rem; margin: .5rem 0; border-radius: 1.2rem; background: repeating-linear-gradient(90deg, rgba(255,255,255,.12) 0 .2rem, transparent .2rem 10%); border: .15rem solid #fff; overflow: hidden; }
+.aim-panel { background: var(--panel); border-radius: 1.2rem; padding: .5rem 1.2rem .6rem; width: min(52rem, 96vw); text-align: center; border: .12em solid rgba(255,255,255,.25); margin-bottom: .5vh; }
+.meter { position: relative; height: 2rem; margin: 0 0 .4rem; border-radius: 1.2rem; background: repeating-linear-gradient(90deg, rgba(255,255,255,.12) 0 .2rem, transparent .2rem 10%); border: .15rem solid #fff; overflow: hidden; }
 .meter i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, var(--sky), var(--yel) 80%, var(--verm)); }
 .meter b { position: absolute; top: -.1rem; bottom: -.1rem; width: .5rem; background: #fff; border-radius: .2rem; box-shadow: 0 0 .6rem #fff; left: 0; }
-.m-lbl { position: absolute; left: 0; right: 0; top: 0; line-height: 2.2rem; font-size: 1rem; letter-spacing: .2em; text-shadow: 0 .1em 0 rgba(0,0,0,.6); }
-.loft { display: flex; align-items: center; justify-content: center; gap: .7rem; font-size: 1.1rem; }
+.m-lbl { position: absolute; left: 0; right: 0; top: 0; line-height: 2rem; font-size: 1rem; letter-spacing: .2em; text-shadow: 0 .1em 0 rgba(0,0,0,.6); }
+.loft { display: flex; align-items: center; gap: .6rem; font-size: 1.1rem; flex: 0 0 auto; }
 .loft-steps { display: flex; gap: .3rem; align-items: flex-end; }
 .loft-steps i { width: 1.1rem; background: rgba(255,255,255,.3); border-radius: .2rem; }
 .loft-steps i:nth-child(1) { height: .6rem; } .loft-steps i:nth-child(2) { height: .9rem; } .loft-steps i:nth-child(3) { height: 1.2rem; }
 .loft-steps i:nth-child(4) { height: 1.5rem; } .loft-steps i:nth-child(5) { height: 1.8rem; }
 .loft-steps i.on { background: var(--org); }
-.hint { font-size: 1.05rem; margin-top: .4rem; font-weight: 600; }
+.hint { font-size: 1.05rem; font-weight: 600; flex: 1; text-align: left; }
+.aim-row { display: flex; gap: 1.2rem; align-items: center; }
 
 /* results / pause */
 #results, #pause { align-items: center; justify-content: center; background: rgba(5,12,30,.45); }
@@ -89,8 +89,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8cc8f0; col
 .btnrow { display: flex; gap: 1rem; justify-content: center; }
 .btnrow .btn.go { font-size: 1.6rem; }
 
-#toast { position: fixed; left: 50%; top: 28%; transform: translate(-50%, 0); z-index: 5; font-size: 3rem; letter-spacing: .06em; text-shadow: 0 .08em 0 rgba(0,0,0,.6); pointer-events: none; text-align: center; animation: pop .9s ease-out forwards; }
-#toast.evolve { color: var(--pur); font-size: 4.2rem; -webkit-text-stroke: .04em #fff; }
+#toast { white-space: pre-line; line-height: 1.1; position: fixed; left: 50%; top: 28%; transform: translate(-50%, 0); z-index: 5; font-size: 3rem; letter-spacing: .06em; text-shadow: 0 .08em 0 rgba(0,0,0,.6); pointer-events: none; text-align: center; animation: pop .9s ease-out forwards; }
+#toast.evolve { color: var(--pur); font-size: 3.6rem; -webkit-text-stroke: .04em #fff; }
 #toast.boost { color: var(--sky); } #toast.hit { color: var(--verm); -webkit-text-stroke: .03em #fff; } #toast.coin { color: var(--yel); font-size: 2rem; }
 @keyframes pop { 0% { opacity: 0; transform: translate(-50%, 1.5rem) scale(.6); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.15); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -2rem) scale(1); } }
 #fps { position: fixed; left: .5rem; bottom: .5rem; z-index: 9; font: 14px monospace; background: rgba(0,0,0,.7); padding: .2rem .4rem; white-space: pre; }

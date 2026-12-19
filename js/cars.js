@@ -8,25 +8,54 @@ export function mat(color, extra) {
   if (!matCache.has(key)) matCache.set(key, new THREE.MeshLambertMaterial(Object.assign({ color }, extra || {})));
   return matCache.get(key);
 }
+export const vcMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+export const vcMatFlat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 const boxGeo = new THREE.BoxGeometry(1, 1, 1);
 const wheelGeo = new THREE.CylinderGeometry(1, 1, 1, 14).rotateZ(Math.PI / 2);
 const coneGeo = new THREE.ConeGeometry(1, 1, 8);
 
+// Merge many small parts (geometry + color + transform) into one vertex-colored geometry,
+// so a whole car or gate costs one draw call instead of dozens.
+export function mergeParts(parts) {
+  const pos = [], nor = [], col = [], idx = []; let off = 0;
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color(), nm = new THREE.Matrix3(), v = new THREE.Vector3();
+  const tp = new THREE.Vector3(), ts = new THREE.Vector3();
+  for (const p of parts) {
+    const g = p.geo, P = g.attributes.position, N = g.attributes.normal;
+    e.set(p.rot ? p.rot[0] : 0, p.rot ? p.rot[1] : 0, p.rot ? p.rot[2] : 0); q.setFromEuler(e);
+    m.compose(tp.set(p.pos[0], p.pos[1], p.pos[2]), q, ts.set(p.scale[0], p.scale[1], p.scale[2])); nm.getNormalMatrix(m);
+    c.set(p.color);
+    for (let i = 0; i < P.count; i++) {
+      v.fromBufferAttribute(P, i).applyMatrix4(m); pos.push(v.x, v.y, v.z);
+      v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z);
+      col.push(c.r, c.g, c.b);
+    }
+    if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + off);
+    else for (let i = 0; i < P.count; i++) idx.push(i + off);
+    off += P.count;
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nor), 3));
+  out.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
+  out.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
+  return out;
+}
+export const geos = { box: boxGeo, cone: coneGeo };
+
 function box(parent, w, h, d, color, x, y, z, rx) {
-  const m = new THREE.Mesh(boxGeo, mat(color));
-  m.scale.set(w, h, d); m.position.set(x, y, z);
-  if (rx) m.rotation.x = rx;
-  parent.add(m); return m;
+  (parent.userData.parts = parent.userData.parts || []).push({ geo: boxGeo, color, pos: [x, y, z], scale: [w, h, d], rot: [rx || 0, 0, 0] });
 }
 function wheels(group, spec) {
   const list = [];
   for (const [x, z, r, w] of spec) {
     const holder = new THREE.Group(); holder.position.set(x, r, z);
-    const tire = new THREE.Mesh(wheelGeo, mat(0x222222)); tire.scale.set(w, r, r);
-    const hub = new THREE.Mesh(wheelGeo, mat(0xdddddd)); hub.scale.set(w + 0.04, r * 0.5, r * 0.5);
-    // hub spoke so spinning is visible
-    const spoke = new THREE.Mesh(boxGeo, mat(0x888888)); spoke.scale.set(w + 0.06, r * 1.5, r * 0.25);
-    holder.add(tire, hub, spoke); group.add(holder); list.push(holder);
+    const mesh = new THREE.Mesh(mergeParts([
+      { geo: wheelGeo, color: 0x222222, pos: [0, 0, 0], scale: [w, r, r] },
+      { geo: wheelGeo, color: 0xdddddd, pos: [0, 0, 0], scale: [w + 0.04, r * 0.5, r * 0.5] },
+      { geo: boxGeo, color: 0x888888, pos: [0, 0, 0], scale: [w + 0.06, r * 1.5, r * 0.25] },   // spoke so spinning is visible
+    ]), vcMat);
+    holder.add(mesh); group.add(holder); list.push(holder);
   }
   return list;
 }
@@ -92,8 +121,7 @@ const builders = [
   // 5 Nova Rocket: white rocket car with fins and flame
   (g) => {
     box(g, 1.9, 0.9, 5.2, 0xf4f4f4, 0, 1.0, 0);
-    const nose = new THREE.Mesh(coneGeo, mat(0xCC79A7)); nose.scale.set(1.0, 2.0, 1.0);
-    nose.rotation.x = -Math.PI / 2; nose.position.set(0, 1.0, -3.6); g.add(nose);
+    g.userData.parts.push({ geo: coneGeo, color: 0xCC79A7, pos: [0, 1.0, -3.6], scale: [1.0, 2.0, 1.0], rot: [-Math.PI / 2, 0, 0] });
     box(g, 1.2, 0.6, 1.4, 0x0072B2, 0, 1.65, -0.2);       // canopy
     box(g, 0.14, 1.3, 1.4, 0xCC79A7, -0.95, 1.4, 2.0, 0);  // fins
     box(g, 0.14, 1.3, 1.4, 0xCC79A7, 0.95, 1.4, 2.0, 0);
@@ -109,7 +137,7 @@ export const TIER_COLORS = [0xA0522D, 0x56B4E9, 0x009E73, 0xD55E00, 0xF0E442, 0x
 
 export function buildCars() {
   const root = new THREE.Group();
-  const cars = builders.map((b) => { const g = new THREE.Group(); b(g); g.visible = false; root.add(g); return g; });
+  const cars = builders.map((b) => { const g = new THREE.Group(); b(g); g.add(new THREE.Mesh(mergeParts(g.userData.parts), vcMat)); g.visible = false; root.add(g); return g; });
   // soft blob shadow
   const sh = new THREE.Mesh(new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));

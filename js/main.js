@@ -156,6 +156,7 @@ function updateDrive(dt) {
   if (!wasAir && run.air) { /* never happens: air only from launch */ }
   if (wasAir && !run.air) { audio.sfx.land(); shake = Math.max(shake, 0.25); world.burst(run.x, run.ground + 0.3, -run.d, 0xd9d2b8, 14, 8); }
   run.coinsNow = runBreakdown(run).total;
+  if (run.d > 70 && world.sling.visible) world.slingVisible(false);
   // car transform
   const y = run.ground + run.y;
   rig.position.set(run.x, y, -run.d);
@@ -182,7 +183,7 @@ const cb = {
     if (!ok) { ui.toast('MISSED THE GATE', 'hit'); return; }
     run.gates++; run.v += 8; fovKick = 1;
     if (run.tier < MAX_TIER) {
-      run.tier++; showCar(run.tier); popT = 0.5; audio.sfx.evolve(); ui.toast('EVOLVE! ' + TIERS[run.tier].name, 'evolve');
+      run.tier++; showCar(run.tier); popT = 0.5; audio.sfx.evolve(); ui.toast('EVOLVE!\n' + TIERS[run.tier].name, 'evolve');
       world.burst(run.x, run.ground + 2, -run.d, 0xCC79A7, 50, 12);
     } else { audio.sfx.evolve(); ui.toast('MAX EVOLVED! +10', 'evolve'); world.burst(run.x, run.ground + 2, -run.d, 0xF0E442, 40, 12); }
   },
@@ -215,12 +216,12 @@ function frame(now) {
     fovKick = Math.max(0, fovKick - dt * 1.5);
     fov = 62 + Math.min(20, v * 0.18) + fovKick * 6;
   } else if (phase === 'aim') {
-    tmp.set(0, 3.0 + pull * 0.3, carZ + 8.5 + pull * 1.5); camPos.lerp(tmp, 1 - Math.exp(-dt * 5));
-    tmp2.set(0, 2.0, carZ - 12); camLook.lerp(tmp2, 1 - Math.exp(-dt * 6));
+    tmp.set(0, 3.4 + pull * 0.3, carZ + 8.5 + pull * 1.5); camPos.lerp(tmp, 1 - Math.exp(-dt * 5));
+    tmp2.set(0, 0.2, carZ - 9); camLook.lerp(tmp2, 1 - Math.exp(-dt * 6));
   } else {
-    const a = 0.95 + 0.4 * Math.sin(clock * 0.35);
-    tmp.set(-Math.sin(a) * 11, 3.4, 0.4 - Math.cos(a) * 11); camPos.lerp(tmp, 1 - Math.exp(-dt * 3));
-    tmp2.set(0, 1.4, -0.6); camLook.lerp(tmp2, 1 - Math.exp(-dt * 5));
+    const a = 0.75 + 0.35 * Math.sin(clock * 0.35);
+    tmp.set(-Math.sin(a) * 11, 3.6, 0.4 + Math.cos(a) * 11); camPos.lerp(tmp, 1 - Math.exp(-dt * 3));
+    tmp2.set(-2.4, -0.4, -0.6); camLook.lerp(tmp2, 1 - Math.exp(-dt * 5));
   }
   camera.position.copy(camPos);
   if (shake > 0) { shake = Math.max(0, shake - dt * 2.2); camera.position.x += (Math.random() - 0.5) * shake * 0.6; camera.position.y += (Math.random() - 0.5) * shake * 0.6; }
