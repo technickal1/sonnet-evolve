@@ -46,6 +46,7 @@ try {
   const errors = collectErrors(tv);
   await tv.goto(BASE + '?tv=1&seed=7&gov=0&dev=1&net=local', { waitUntil: 'load' });
   await waitFor(tv, (s) => s.state === 'title', 8000, 'title');
+  await tv.waitForFunction(() => window.__jtj.net && window.__jtj.net.status === 'ready', null, { timeout: 8000 });
   const code = await tv.evaluate(() => window.__jtj.net.code);
   assert(/^[BCDFGHJKLMNPQRSTVWXZ]{4}$/.test(code), 'room code looks right: ' + code);
   assert(await tv.evaluate(() => window.__jtj.net.status === 'ready'), 'host ready');
