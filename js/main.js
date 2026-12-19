@@ -9,7 +9,7 @@ import * as audio from './audio.js';
 import { net, startHost, broadcast } from './net.js';
 
 const params = new URLSearchParams(location.search);
-const TV = params.has('tv') || /CrKey|Chromecast|AFT|GoogleTV|Google TV|BRAVIA|SMART-TV|SmartTV|Android.*TV/i.test(navigator.userAgent);
+const TV = params.has('tv') || (/Android/.test(navigator.userAgent) && !navigator.maxTouchPoints) || /CrKey|Chromecast|AFT|GoogleTV|Google TV|BRAVIA|SMART-TV|SmartTV|Android.*TV/i.test(navigator.userAgent);
 const COARSE = matchMedia('(pointer: coarse)').matches && !TV;
 const save = loadSave();
 audio.setEnabled(save.sound);
@@ -59,6 +59,7 @@ function toGarage() {
   ui.show('garage'); ui.garage(save);
 }
 function toAim() {
+  run = null;
   phase = 'aim'; armed = false; aimT = 0; held = 0; power = 0; loft = 0.5; pull = 0;
   world.reset(); world.slingVisible(true); showCar(startTier(save.car));
   ui.show('aim'); audio.unlock();
@@ -238,9 +239,10 @@ function frame(now) {
   fpsAcc += dt; fpsN++;
   if (fpsAcc >= 1) {
     const fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0;
-    if (fps < 29 && phase !== 'pause') { lowW++; highW = 0; } else if (fps > 56) { highW++; lowW = 0; } else { lowW = 0; highW = 0; }
+    if (clock < 4 || phase === 'pause') { lowW = 0; highW = 0; }          // skip shader-compile warm-up
+    else if (fps < 26) { lowW++; highW = 0; } else if (fps > 52) { highW++; lowW = 0; } else { lowW = 0; highW = 0; }
     if (lowW >= 2 && qualityScale > 0.45) { qualityScale *= 0.85; resize(); lowW = 0; }
-    if (highW >= 6 && qualityScale < 1) { qualityScale = Math.min(1, qualityScale * 1.1); resize(); highW = 0; }
+    if (highW >= 8 && qualityScale < 1) { qualityScale = Math.min(1, qualityScale * 1.1); resize(); highW = 0; }
     fpsText = `${fps.toFixed(0)} fps  scale ${qualityScale.toFixed(2)}  px ${renderer.getPixelRatio().toFixed(2)}\ncalls ${renderer.info.render.calls}  tris ${renderer.info.render.triangles}  ${TV ? 'TV' : COARSE ? 'touch' : 'desktop'}`;
     window.__fps = fps; window.__stats = { fps, scale: qualityScale, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, phase };
   }

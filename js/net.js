@@ -33,8 +33,9 @@ export function startHost(onChange) {
     c.on('data', (m) => {
       if (!m || typeof m !== 'object') return;
       if (m.k === 'in') {
-        input.device = 'phone';
-        for (const b of ['left', 'right', 'up', 'down', 'ok', 'back']) setSrc('net-' + id, b, !!m[b]);
+        let any = false;
+        for (const b of ['left', 'right', 'up', 'down', 'ok', 'back']) { setSrc('net-' + id, b, !!m[b]); any = any || !!m[b]; }
+        if (any) input.device = 'phone';
       }
       if (net.onMessage) net.onMessage(m);
     });

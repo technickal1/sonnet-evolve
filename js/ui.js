@@ -23,7 +23,7 @@ export const ui = {
   show(name) {
     screen = name;
     for (const id of ['garage', 'aim', 'results', 'pause']) $(id).classList.toggle('hidden', id !== name);
-    $('hud').classList.toggle('hidden', name !== 'drive' && name !== 'aim' && name !== 'pause');
+    $('hud').classList.toggle('hidden', name !== 'drive' && name !== 'pause');
     $('hud').classList.toggle('aiming', name === 'aim');
     $('touch').style.pointerEvents = (name === 'aim' || name === 'drive') ? 'auto' : 'none';
     if (name === 'garage') fi = FOCUS.garage.indexOf('launch');
@@ -81,17 +81,19 @@ export const ui = {
     else el.textContent = 'PHONE REMOTE: offline (remote still works)';
   },
   hud(run, best, tierName, speedKmh, maxSpeed) {
-    setText('h-dist', `${Math.floor(run.d)} m`);
+    setText('h-dist', `${Math.max(0, Math.floor(run.d))} m`);
     setText('h-coins', String(run.coinsNow));
     setText('h-car', tierName); setText('h-best', `Best ${Math.round(best)} m`);
     setText('h-speed', String(Math.round(speedKmh)));
-    $('h-speedbar').style.width = Math.min(100, speedKmh / maxSpeed * 100) + '%';
-    this.setPips('h-pips', run.tier);
+    const w = Math.round(Math.min(100, speedKmh / maxSpeed * 100) / 2) * 2;
+    if (cache.sb !== w) { cache.sb = w; $('h-speedbar').style.width = w + '%'; }
+    if (cache.tier !== run.tier) { cache.tier = run.tier; this.setPips('h-pips', run.tier); }
   },
   aim(power, loft, device) {
-    $('a-fill').style.width = (power * 100) + '%'; $('a-cursor').style.left = `calc(${power * 100}% - .25rem)`;
+    const pw = Math.round(power * 100);
+    if (cache.pw !== pw) { cache.pw = pw; $('a-fill').style.width = pw + '%'; $('a-cursor').style.left = `calc(${pw}% - .25rem)`; }
     const lv = Math.round(loft * 4);
-    [...$('a-loft').children].forEach((c, i) => c.classList.toggle('on', i <= lv));
+    if (cache.lv !== lv) { cache.lv = lv; [...$('a-loft').children].forEach((c, i) => c.classList.toggle('on', i <= lv)); }
     setText('a-loft-txt', ['LOW', 'LOW+', 'MID', 'HIGH', 'HIGH+'][lv]);
     const hint = { touch: 'TOUCH and HOLD to pull back, let go to LAUNCH. Drag up or down for loft.',
       phone: 'HOLD OK on your phone, let go to LAUNCH. Up / Down = loft.', pad: 'HOLD A to pull back, let go to LAUNCH. D-pad Up / Down = loft.' }[device]

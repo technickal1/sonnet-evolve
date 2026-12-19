@@ -1,5 +1,5 @@
 // Offline cache for the whole game. Bump VERSION when files change.
-const VERSION = 'sevo-v1';
+const VERSION = 'sevo-v2';
 const FILES = ['./', 'index.html', 'controller.html', 'manifest.webmanifest', 'css/style.css',
   'js/main.js', 'js/sim.js', 'js/save.js', 'js/audio.js', 'js/input.js', 'js/net.js', 'js/cars.js', 'js/world.js', 'js/ui.js',
   'vendor/three.module.min.js', 'vendor/peerjs.min.js', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];

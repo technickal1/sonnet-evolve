@@ -218,11 +218,11 @@ export class World {
   // pull 0..1. Returns the car's z.
   setPull(pull) {
     const z = 0.4 + pull * 5.5, y = 0.1 + pull * 0.15;
-    const tops = [new THREE.Vector3(-3.4, 4.3, -2.5), new THREE.Vector3(3.4, 4.3, -2.5)];
-    const rear = [new THREE.Vector3(-0.9, 1.2 + y, z + 1.3), new THREE.Vector3(0.9, 1.2 + y, z + 1.3)];
+    const a = this._a || (this._a = new THREE.Vector3()), c = this._c || (this._c = new THREE.Vector3());
     this.bands.forEach((b, i) => {
-      const a = tops[i], c = rear[i], len = a.distanceTo(c);
-      b.position.copy(a).add(c).multiplyScalar(0.5); b.scale.set(1, 1, len); b.lookAt(c);
+      const sx = i ? 1 : -1;
+      a.set(sx * 3.4, 4.3, -2.5); c.set(sx * 0.9, 1.2 + y, z + 1.3);
+      b.position.copy(a).add(c).multiplyScalar(0.5); b.scale.set(1, 1, a.distanceTo(c)); b.lookAt(c);
     });
     return z;
   }
@@ -272,7 +272,7 @@ export class World {
         const k = slot.nCoin++;
         let x = lane, d = d0 + 6 + i * (kind === 3 ? 2.6 : 4.4), y = 1.3;
         if (kind === 1) x = lane + Math.sin(i * 0.9) * 4.5;
-        if (kind === 2) y = 1.3 + Math.sin(i / (n - 1) * Math.PI) * 2.2;
+        if (kind === 2) y = 1.3 + Math.sin(i / (n - 1) * Math.PI) * 1.5;
         if (kind === 3) { x = (i % 3 - 1) * 4.2; d = d0 + 6 + Math.floor(i / 3) * 6; }
         slot.coinX[k] = Math.max(-9, Math.min(9, x)); slot.coinD[k] = d; slot.coinY[k] = y; slot.coinOn[k] = 1;
       }
@@ -323,8 +323,7 @@ export class World {
   reset() {
     this.minIndex = -1;
     for (let i = 0; i < this.slotsN; i++) this.buildChunk(((this.minIndex + i) % this.slotsN + this.slotsN) % this.slotsN, this.minIndex + i);
-    this.nextGate = 0; this.placeGates();
-    this.fx.length = 0;
+    this.nextGate = 0; this.gates.forEach((g) => { g.index = -1; g.passed = true; g.group.visible = false; }); this.placeGates();
   }
   placeGates() {
     for (let k = 0; k < 2; k++) {
@@ -346,7 +345,7 @@ export class World {
     while (gateD(this.nextGate) < carD - 40) { this.nextGate++; moved = true; }
     if (moved) this.placeGates();
     this.far.position.z = carZ; this.far.position.x = 0;
-    this.clouds.position.z = carZ; this.clouds.position.x = (t * 2.5) % 700 - 0;
+    this.clouds.position.z = carZ; this.clouds.position.x = Math.sin(t * 0.03) * 60;
     this.updateParticles(dt);
   }
   slotFor(idx) {
