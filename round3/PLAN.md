@@ -287,12 +287,12 @@ Run a local server from the repo root with `python3 -m http.server 8173` (in the
 **Interfaces:**
 - Produces: `createRenderer(canvas, {quality}) → {renderer, scene, camera, resize(), render(), setScale(s), info(): {calls, tris, fps, ms, scale, quality}}` in `renderer.js`; `window.__jtj` debug object (`info()`, later `game`, `setSave(obj)`, `state()`); `export const VERSION = '3.0.0'` in `config.js`.
 
-- [ ] **Step 1:** Vendor libraries. In a scratch folder outside the repo, `npm pack three@<latest>` and copy `build/three.module.js`, `build/three.core.js` and `examples/jsm/utils/BufferGeometryUtils.js` into `round3/vendor/`. Do the same for `peerjs@1.5.5` (`dist/peerjs.min.js`) and `qrcode-generator` (`qrcode.js`). Record versions and MIT license notices in `vendor/LICENSES.md`.
-- [ ] **Step 2:** `index.html`: `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`, an import map `{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/"}}`, a full-screen `<canvas id="game">`, an empty `<div id="ui">`, `<script type="module" src="./js/main.js">`. CSS: `html, body {margin:0; height:100%; overflow:hidden; background:#1B1B2F}`, canvas `position:fixed; inset:0; width:100%; height:100%`.
-- [ ] **Step 3:** `renderer.js` per section 9 (resolution rules, governor, debug overlay on `?fps=1`). `main.js`: create the renderer, a hemisphere and directional light, a placeholder box that spins, run `requestAnimationFrame` with dt clamped to 0.1 s, expose `window.__jtj.info`.
-- [ ] **Step 4: Write `tests/e2e/smoke.mjs`.** It launches Chromium (if WebGL fails headless, retry with args `--use-angle=swiftshader --enable-unsafe-swiftshader`), opens `BASE + '?tv=1&fps=1'` at 1280×720, waits 2 s and asserts: no console errors or page errors; `__jtj.info().calls >= 1`; `document.scrollingElement.scrollHeight <= innerHeight` and the same for width.
-- [ ] **Step 5:** Start the server in the background, run `polite node round3/tests/e2e/smoke.mjs`. Expected: exit 0, prints `smoke ok`.
-- [ ] **Step 6:** Commit `round3: scaffold, vendored three/peerjs/qrcode, renderer with governor`.
+- [x] **Step 1:** Vendor libraries. In a scratch folder outside the repo, `npm pack three@<latest>` and copy `build/three.module.js`, `build/three.core.js` and `examples/jsm/utils/BufferGeometryUtils.js` into `round3/vendor/`. Do the same for `peerjs@1.5.5` (`dist/peerjs.min.js`) and `qrcode-generator` (`qrcode.js`). Record versions and MIT license notices in `vendor/LICENSES.md`.
+- [x] **Step 2:** `index.html`: `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`, an import map `{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/"}}`, a full-screen `<canvas id="game">`, an empty `<div id="ui">`, `<script type="module" src="./js/main.js">`. CSS: `html, body {margin:0; height:100%; overflow:hidden; background:#1B1B2F}`, canvas `position:fixed; inset:0; width:100%; height:100%`.
+- [x] **Step 3:** `renderer.js` per section 9 (resolution rules, governor, debug overlay on `?fps=1`). `main.js`: create the renderer, a hemisphere and directional light, a placeholder box that spins, run `requestAnimationFrame` with dt clamped to 0.1 s, expose `window.__jtj.info`.
+- [x] **Step 4: Write `tests/e2e/smoke.mjs`.** It launches Chromium (if WebGL fails headless, retry with args `--use-angle=swiftshader --enable-unsafe-swiftshader`), opens `BASE + '?tv=1&fps=1'` at 1280×720, waits 2 s and asserts: no console errors or page errors; `__jtj.info().calls >= 1`; `document.scrollingElement.scrollHeight <= innerHeight` and the same for width.
+- [x] **Step 5:** Start the server in the background, run `polite node round3/tests/e2e/smoke.mjs`. Expected: exit 0, prints `smoke ok`.
+- [x] **Step 6:** Commit `round3: scaffold, vendored three/peerjs/qrcode, renderer with governor`.
 
 ### Task 2: Config and economy, with the pacing test
 
@@ -312,7 +312,7 @@ Run a local server from the repo root with `python3 -m http.server 8173` (in the
   - `runPayout({distance, pickups, airSeconds, coinLevel, tier}) → {distanceCoins, pickupCoins, airCoins, total}` where `pickups` is the count of coins collected.
 - Produces in `rng.js`: `mulberry32(seed) → () => number in [0,1)`, `hash2(a, b) → uint32`.
 
-- [ ] **Step 1: Write `economy.test.mjs`:**
+- [x] **Step 1: Write `economy.test.mjs`:**
   - `launchSpeed(1) === 14`; `launchSpeed(30)` ≈ 75.9 (±0.5); `launchSpeed(31) === launchSpeed(30)`.
   - `launchMultiplier(0)` → `{mult:0.6, perfect:false}`; `launchMultiplier(0.89).perfect === false`; `launchMultiplier(0.9)` → `{mult:1.1, perfect:true}`.
   - `upgradeCost('launcher', {launcher:1,...})` is 15; `upgradeCost('car', {tier:0, carLevel:4})` is null; `upgradeCost('evolve', {tier:0, carLevel:4})` is 70; `upgradeCost('evolve', {tier:7, carLevel:4})` is null; `upgradeCost('evolve', {tier:2, carLevel:3})` is null.
@@ -321,10 +321,10 @@ Run a local server from the repo root with `python3 -m http.server 8173` (in the
   - `applyPurchase` subtracts the cost, raises the right level and never mutates its input; throws when coins are short.
   - `runPayout({distance:100, pickups:5, airSeconds:1, coinLevel:1, tier:0})` → distanceCoins 60, pickupCoins 10, airCoins 4, total 74.
   - **Pacing test** using `tests/sim.mjs` (the fair player from section 3, driving `physics.js` once task 3 exists; until then a local integrator with the same formulas): first evolve by run ≤ 9; tier 2 (third car) by run ≤ 14; tier 4 by run ≤ 26; tier 7 not before run 40 and by run ≤ 70; every run at full upgrades lasts ≤ 58 s; first run distance between 40 and 70 m.
-- [ ] **Step 2:** Run `polite node --test round3/tests/economy.test.mjs`. Expected: fails (module missing).
-- [ ] **Step 3:** Implement `config.js`, `rng.js` and `economy.js` with the section 3 formulas.
-- [ ] **Step 4:** Run the test again. Expected: all pass.
-- [ ] **Step 5:** Commit `round3: economy and pacing`.
+- [x] **Step 2:** Run `polite node --test round3/tests/economy.test.mjs`. Expected: fails (module missing).
+- [x] **Step 3:** Implement `config.js`, `rng.js` and `economy.js` with the section 3 formulas.
+- [x] **Step 4:** Run the test again. Expected: all pass.
+- [x] **Step 5:** Commit `round3: economy and pacing`.
 
 ### Task 3: Physics
 
@@ -340,7 +340,7 @@ Run a local server from the repo root with `python3 -m http.server 8173` (in the
   - `stepCar(car, steer, dt, stats, items, events)`: advances one fixed step. `items` is an array of `{id, kind, x, z, w, taken}`; `events` is a reusable array the function pushes into: `{type:'coin'|'boost'|'ramp'|'hit'|'land'|'stop', id?, air?}`.
   - `makeStepper(stepFn, fixedDt=1/60, maxSteps=4) → (frameDt) => stepsRun` (accumulator; clamps frameDt to 0.1).
 
-- [ ] **Step 1: Write `physics.test.mjs`:**
+- [x] **Step 1: Write `physics.test.mjs`:**
   - A crate (tier 0, level 1) launched at 14 m/s on an empty road stops between 60 and 65 m, between 9 and 11 s (closed form: 62.8 m, 9.8 s).
   - With fuel, below top speed, speed rises; above top speed it falls.
   - A coin at z = 10, x = 0 is collected exactly once by a car passing at x = 0.5 and 80 m/s (swept test); not collected at x = 2.0.
@@ -349,8 +349,8 @@ Run a local server from the repo root with `python3 -m http.server 8173` (in the
   - Steering with `steer = 1` for 3 s keeps `x ≤ 5.1`.
   - A run never lasts past 60 s (`stop` at 60).
   - `makeStepper` given a frame dt of 5 s runs at most 4 steps (the hidden-tab case in Review Focus 5).
-- [ ] **Step 2:** Run, expect failure. **Step 3:** Implement section 4. **Step 4:** Run `polite node --test round3/tests/physics.test.mjs round3/tests/economy.test.mjs`; all pass with `sim.mjs` now using `physics.js`.
-- [ ] **Step 5:** Commit `round3: physics`.
+- [x] **Step 2:** Run, expect failure. **Step 3:** Implement section 4. **Step 4:** Run `polite node --test round3/tests/physics.test.mjs round3/tests/economy.test.mjs`; all pass with `sim.mjs` now using `physics.js`.
+- [x] **Step 5:** Commit `round3: physics`.
 
 ### Task 4: World generation and save
 
@@ -361,14 +361,14 @@ Run a local server from the repo root with `python3 -m http.server 8173` (in the
 - Produces in `worldgen.js`: `generateChunk(index, seed) → {index, z0, z1, items:[{id, kind, x, z, w, len, taken:false, variant}], scenery:[{kind, x, z, rot, scale}]}` where item ids are `"<index>-<n>"` and scenery kind is `post | tree | rock | sign | light | building`; `biomeAt(z) → biome object from BIOMES`; `biomeBlend(z) → {from, to, t}`.
 - Produces in `save.js`: `SAVE_KEY = 'jtj3.save.v1'`, `defaultSave()`, `sanitize(obj) → save`, `loadSave(storage) → save`, `storeSave(storage, save) → boolean` (false when storage throws). Save shape `{v:1, coins, tier, carLevel, launcher, coinLevel, best, runs, muted, players:[{pid, name, color, shape}]}`.
 
-- [ ] **Step 1: Write the tests:**
+- [x] **Step 1: Write the tests:**
   - Same `(index, seed)` gives deep-equal chunks; different seeds differ.
   - Chunk 0 has no items. Over chunks 1..200 for 5 seeds: never more than one lane blocked at any z (bucket obstacles by 1 m of z and lane); no obstacle within 25 m after a ramp; no obstacle within 4 m of a boost pad; at most 2 obstacles per chunk.
   - Obstacle frequency in chunks 1..10 is lower than in chunks 30..40 (summed over 20 seeds).
   - `biomeAt(0).id === 'meadow'`, `biomeAt(700).id === 'desert'`, `biomeAt(2000).id === 'snow'`, `biomeAt(9000).id === 'city'`.
   - Save: `loadSave` with empty storage gives `defaultSave()`; with `"{bad json"` gives the default; `{coins:'12', tier:99, carLevel:-3, launcher:NaN}` sanitizes to `coins 12, tier 7, carLevel 1, launcher 1`; a storage whose `setItem` throws makes `storeSave` return false without throwing (Review Focus 3).
-- [ ] **Step 2:** Run, expect failure. **Step 3:** Implement per section 5 and the shapes above. **Step 4:** `polite node --test round3/tests/`; all pass.
-- [ ] **Step 5:** Commit `round3: world generation and save`, then push to `main`.
+- [x] **Step 2:** Run, expect failure. **Step 3:** Implement per section 5 and the shapes above. **Step 4:** `polite node --test round3/tests/`; all pass.
+- [x] **Step 5:** Commit `round3: world generation and save`, then push to `main`.
 
 ### Task 5: Input
 
@@ -385,9 +385,9 @@ Run a local server from the repo root with `python3 -m http.server 8173` (in the
   - `setTouchMode(mode)` where mode is `'none' | 'tap' | 'steer'` (what screen taps mean)
   - `reset()` clears held keys (called on blur and visibility change)
 
-- [ ] **Step 1: Write `keys.test.mjs`:** `mapKey('Enter',13)`, `mapKey('',23)`, `mapKey(' ',32)` → ok; `mapKey('Escape',27)`, `mapKey('Backspace',8)`, `mapKey('',4)`, `mapKey('GoBack',0)`, `mapKey('BrowserBack',0)` → back; arrows and `a`/`d` map; `m` → mute; `mapKey('x',88)` → null. Edge filter: a repeat is not an edge; two oks 100 ms apart give one edge; 200 ms apart give two (Review Focus 1).
-- [ ] **Step 2:** Run, expect failure. **Step 3:** Implement. Touch: in `'steer'` mode pointers held on the left or right half steer (multi-touch: the newest pointer wins); in `'tap'` mode a tap anywhere pushes `ok`. Call `preventDefault` on touch to stop scrolling and zoom.
-- [ ] **Step 4:** Run, all pass. **Step 5:** Commit `round3: input`.
+- [x] **Step 1: Write `keys.test.mjs`:** `mapKey('Enter',13)`, `mapKey('',23)`, `mapKey(' ',32)` → ok; `mapKey('Escape',27)`, `mapKey('Backspace',8)`, `mapKey('',4)`, `mapKey('GoBack',0)`, `mapKey('BrowserBack',0)` → back; arrows and `a`/`d` map; `m` → mute; `mapKey('x',88)` → null. Edge filter: a repeat is not an edge; two oks 100 ms apart give one edge; 200 ms apart give two (Review Focus 1).
+- [x] **Step 2:** Run, expect failure. **Step 3:** Implement. Touch: in `'steer'` mode pointers held on the left or right half steer (multi-touch: the newest pointer wins); in `'tap'` mode a tap anywhere pushes `ok`. Call `preventDefault` on touch to stop scrolling and zoom.
+- [x] **Step 4:** Run, all pass. **Step 5:** Commit `round3: input`.
 
 ### Task 6: Cars and Bolt
 
@@ -398,10 +398,10 @@ Run a local server from the repo root with `python3 -m http.server 8173` (in the
 **Interfaces:**
 - Produces: `buildCar(tierIndex, materials) → {group, wheels: InstancedMesh, wheelSpin(radPerSec, dt), setSteer(s), setPitch(rad), flame?: Mesh, exhaustPoint: Vector3, height}`; `createCarMaterials() → {body: MeshLambertMaterial, ...}` (shared, vertex colors).
 
-- [ ] **Step 1:** Build each car from primitives per the section 2 descriptions, merged with `BufferGeometryUtils.mergeGeometries` into one body mesh with per-part vertex colors, plus an `InstancedMesh` of wheels (4, the Crate Cart's pram wheels are thin and spoked-looking). Each car ≤ 2,000 triangles and about 3 m long, 1.8 m wide (Skylark 4 m long). Bolt is part of the body mesh. Front of the car faces +z.
-- [ ] **Step 2: Write `tests/e2e/cars.mjs`:** opens `?view=cars&q=high`, waits 2 s, saves `round3/tests/e2e/out/cars.png` (gitignored folder) and asserts `info().tris < 20000` and no console errors.
-- [ ] **Step 3:** Run `polite node round3/tests/e2e/cars.mjs`, then look at the screenshot yourself. Check: 8 distinct silhouettes, wheels touching the ground, Bolt visible, colors match section 6. Fix and rerun until they do.
-- [ ] **Step 4:** Commit `round3: car models`.
+- [x] **Step 1:** Build each car from primitives per the section 2 descriptions, merged with `BufferGeometryUtils.mergeGeometries` into one body mesh with per-part vertex colors, plus an `InstancedMesh` of wheels (4, the Crate Cart's pram wheels are thin and spoked-looking). Each car ≤ 2,000 triangles and about 3 m long, 1.8 m wide (Skylark 4 m long). Bolt is part of the body mesh. Front of the car faces +z.
+- [x] **Step 2: Write `tests/e2e/cars.mjs`:** opens `?view=cars&q=high`, waits 2 s, saves `round3/tests/e2e/out/cars.png` (gitignored folder) and asserts `info().tris < 20000` and no console errors.
+- [x] **Step 3:** Run `polite node round3/tests/e2e/cars.mjs`, then look at the screenshot yourself. Check: 8 distinct silhouettes, wheels touching the ground, Bolt visible, colors match section 6. Fix and rerun until they do.
+- [x] **Step 4:** Commit `round3: car models`.
 
 ### Task 7: World rendering, camera and effects
 
@@ -415,10 +415,10 @@ Run a local server from the repo root with `python3 -m http.server 8173` (in the
   - `createChaseCamera(camera) → {mode(name), update(car, dt), shake(amount, seconds), kickFov(deg, seconds)}` with modes `'aim' | 'chase' | 'garage' | 'evolve'`.
   - `createFx(scene, quality) → {burst(kind, position, color?), trail(on), update(dt)}` with kinds `coin | straw | dust | sparkle | confetti | exhaust | flame`.
 
-- [ ] **Step 1:** Implement per sections 5, 6 and 9. Chunk meshes are built once per chunk index and rebuilt on recycle (geometry reused when possible). Baked vertex shading for road and scenery. Sky = `scene.background` color, fog the same color, both blended across biome borders. Slingshot: two thick wooden posts with tyre stacks at their bases and an orange-and-white band (a thin box stretched from post tops to the back of the car).
-- [ ] **Step 2: Write `tests/e2e/world.mjs`:** with `?tv=1&fps=1&seed=7&dev=1`, drive a scripted run through the dev hook (`__jtj.devRun({v0:60})`, added here, available only with `dev=1`), sample `info()` every 500 ms for 10 s and assert max calls ≤ 40, max tris ≤ 50,000; screenshot at 1 s and 6 s into `out/`.
-- [ ] **Step 3:** Run it, look at the screenshots: road readable, coins and pads clearly visible, fog hides chunk pop-in, speed reads.
-- [ ] **Step 4:** Commit `round3: world, camera, effects`.
+- [x] **Step 1:** Implement per sections 5, 6 and 9. Chunk meshes are built once per chunk index and rebuilt on recycle (geometry reused when possible). Baked vertex shading for road and scenery. Sky = `scene.background` color, fog the same color, both blended across biome borders. Slingshot: two thick wooden posts with tyre stacks at their bases and an orange-and-white band (a thin box stretched from post tops to the back of the car).
+- [x] **Step 2: Write `tests/e2e/world.mjs`:** with `?tv=1&fps=1&seed=7&dev=1`, drive a scripted run through the dev hook (`__jtj.devRun({v0:60})`, added here, available only with `dev=1`), sample `info()` every 500 ms for 10 s and assert max calls ≤ 40, max tris ≤ 50,000; screenshot at 1 s and 6 s into `out/`.
+- [x] **Step 3:** Run it, look at the screenshots: road readable, coins and pads clearly visible, fog hides chunk pop-in, speed reads.
+- [x] **Step 4:** Commit `round3: world, camera, effects`.
 
 ### Task 8: Game flow, UI and the full loop
 
@@ -432,7 +432,7 @@ Run a local server from the repo root with `python3 -m http.server 8173` (in the
   - `createGame({renderer, world, cam, fx, ui, input, audio, net, storage}) → {update(dt), state(), save(), setSave(obj)}`; states `'title' | 'garage' | 'aim' | 'run' | 'results' | 'evolve' | 'pause'`.
   - `createUI(root) → {show(screen, data), update(screen, data), focus(id), move(dir), activate() → id | null, hud(data), toast(text, kind)}`. Focusable elements carry `data-nav="row,col"`; `move` picks the nearest in that direction.
 
-- [ ] **Step 1:** Screens (each one fits the viewport with no scrolling; use CSS grid and `vh`/`vw` units; panels at the sides keep the 3D car visible):
+- [x] **Step 1:** Screens (each one fits the viewport with no scrolling; use CSS grid and `vh`/`vw` units; panels at the sides keep the 3D car visible):
   - **Title:** "JUNK TO JET" logo text in chunky letters with the Crate Cart spinning, "Press OK to play", and a "Play on your phone" panel with the QR, URL and room code (or the offline note).
   - **Garage:** three upgrade cards in a row (icon, name, level dots, effect line such as "Launch 18 → 19 m/s", price pill or lock or MAX), the Car card turns into a pulsing EVOLVE card at level 4. GO button below, focused by default. Coins top-right, room code and player chips top-left, the "next car" progress strip with a dark silhouette of the next car.
   - **Aim:** power meter on the right (vertical, hatched PERFECT band with a star at the top), "Press OK to pull" then "Press OK to let go!".
@@ -440,15 +440,15 @@ Run a local server from the repo root with `python3 -m http.server 8173` (in the
   - **Results:** distance count-up, breakdown rows (Distance, Pickups, Air), total, NEW BEST banner, "OK: Garage".
   - **Evolve:** the cutscene from section 6, skippable with OK after 1 s, ends in the garage.
   - **Pause:** Resume, Garage.
-- [ ] **Step 2:** State machine: `title → garage → aim → run → results → garage`; `garage → evolve → garage`; Back in a run → pause. On `visibilitychange` to hidden during a run: go to pause and suspend audio. Save after each run and each purchase. The first time ever in the garage, a one-line tip points at GO.
-- [ ] **Step 3: Write `tests/e2e/loop.mjs`** (TV view, `seed=7`):
+- [x] **Step 2:** State machine: `title → garage → aim → run → results → garage`; `garage → evolve → garage`; Back in a run → pause. On `visibilitychange` to hidden during a run: go to pause and suspend audio. Save after each run and each purchase. The first time ever in the garage, a one-line tip points at GO.
+- [x] **Step 3: Write `tests/e2e/loop.mjs`** (TV view, `seed=7`):
   - Press Enter: title → garage. Press Enter (GO): aim. Press Enter, poll `__jtj.state().meter` and press Enter when it is ≥ 0.92 on the way up: run starts and PERFECT shows. Hold ArrowLeft 0.8 s. Wait for results (max 20 s). Coins > 0 in the save. Enter: garage.
   - With `__jtj.setSave({coins: 100000, ...})`: buy Launcher, Car ×3, then EVOLVE; the tier becomes 1 and the evolve screen appears; skip with Enter; garage shows "Putter".
   - Holding Enter with `repeat: true` keydowns for 1 s in aim only starts the meter and does not fire (Review Focus 1).
   - In a run, dispatch `visibilitychange` (hidden) and then visible: state is `pause`, the car's z did not jump (Review Focus 5).
   - For each viewport 1920×1080, 3840×2160 (`deviceScaleFactor` 1), 390×844 and 844×390 (`isMobile`, `hasTouch`) and 1024×1366: each screen (title, garage, aim, run, results) has no scrolling and no text under 18 px computed size (28 px in TV view at 1080p) (Review Focus 4).
-- [ ] **Step 4:** Run `polite node round3/tests/e2e/loop.mjs` until it passes; also rerun the smoke test.
-- [ ] **Step 5:** Commit `round3: game loop and UI`, then push to `main`.
+- [x] **Step 4:** Run `polite node round3/tests/e2e/loop.mjs` until it passes; also rerun the smoke test.
+- [x] **Step 5:** Commit `round3: game loop and UI`, then push to `main`.
 
 ### Task 9: Sound
 
@@ -459,10 +459,10 @@ Run a local server from the repo root with `python3 -m http.server 8173` (in the
 **Interfaces:**
 - Produces: `createAudio() → {unlock(), play(name, opts?), engine(speed01, throttle01), setMuted(b), muted(), suspend(), resume()}`; names `stretch | twang | coin | boost | jump | land | bonk | fanfare | tick | buy | deny | perfect | cheer`. `coin` takes `{streak}` and raises the pitch a semitone per streak step (max 12).
 
-- [ ] **Step 1:** Implement section 6's sounds with oscillators, a shared noise buffer and short gain envelopes. Never more than 12 voices at once (drop the oldest). Master gain 0.6.
-- [ ] **Step 2:** Wire them into the game; mute persists in the save.
-- [ ] **Step 3:** Rerun `loop.mjs` (no console errors with audio). Listen yourself if you can; otherwise note in STATUS that Nick should listen.
-- [ ] **Step 4:** Commit `round3: sound`.
+- [x] **Step 1:** Implement section 6's sounds with oscillators, a shared noise buffer and short gain envelopes. Never more than 12 voices at once (drop the oldest). Master gain 0.6.
+- [x] **Step 2:** Wire them into the game; mute persists in the save.
+- [x] **Step 3:** Rerun `loop.mjs` (no console errors with audio). Listen yourself if you can; otherwise note in STATUS that Nick should listen.
+- [x] **Step 4:** Commit `round3: sound`.
 
 ### Task 10: Phones as controllers
 
@@ -474,12 +474,12 @@ Run a local server from the repo root with `python3 -m http.server 8173` (in the
 - Produces in `roomcode.js`: `ALPHABET = 'BCDFGHJKLMNPQRSTVWXZ'`, `makeCode(rand) → string`, `isCode(s) → boolean` (case-insensitive, trims), `peerId(code) → 'jtj3-' + code.toLowerCase()`, `validMessage(obj) → boolean` (checks `t` and field types per section 8; rejects anything else).
 - Produces in `net.js`: `createHost({mode, code, onPlayers, onInput}) → {code, status, send(pid, msg), broadcast(msg), players(), close()}` where `status` is `'connecting' | 'ready' | 'offline'`; `createClient({mode, code, hello, onMessage, onStatus}) → {send(msg), close()}`; `mode` is `'peer'` or `'local'`.
 
-- [ ] **Step 1: Write `roomcode.test.mjs`:** codes are 4 chars from the alphabet; `isCode(' bcdf ')` is true, `isCode('BCD1')` and `isCode('ABCD')` are false; `validMessage` accepts each message in section 8 and rejects unknown `t`, `steer` outside {−1,0,1}, names over 10 characters and non-objects.
-- [ ] **Step 2:** Run, fail, implement, pass.
-- [ ] **Step 3:** Implement `net.js` and the controller page per section 8, and hook the host into the game (players list, driver rotation, cheer confetti, state pushes when they change, buzz events). The TV feeds phone input through `input.setRemoteSteer`/`pushRemote`.
-- [ ] **Step 4: Write `tests/e2e/controller.mjs`** with `?net=local`: TV page plus two controller pages in the same browser context. Both join; TV shows two chips; the driver phone's GO starts aim, PULL!/LET GO! launch; steer messages move the car's x; the second phone is driver on the next run; CHEER makes confetti (count fx bursts via the dev hook). Then close the driver's page mid-run while it is sending steer 1: within 700 ms the TV's steer is 0 (Review Focus 2). Controller pages at 390×844 and 844×390 do not scroll.
-- [ ] **Step 5:** Run `polite node --test round3/tests/roomcode.test.mjs` and `polite node round3/tests/e2e/controller.mjs`. Then a manual check with the real PeerJS cloud: TV page on this machine, controller on a second browser profile, join by code. Note the result in STATUS.
-- [ ] **Step 6:** Commit `round3: phone controllers`.
+- [x] **Step 1: Write `roomcode.test.mjs`:** codes are 4 chars from the alphabet; `isCode(' bcdf ')` is true, `isCode('BCD1')` and `isCode('ABCD')` are false; `validMessage` accepts each message in section 8 and rejects unknown `t`, `steer` outside {−1,0,1}, names over 10 characters and non-objects.
+- [x] **Step 2:** Run, fail, implement, pass.
+- [x] **Step 3:** Implement `net.js` and the controller page per section 8, and hook the host into the game (players list, driver rotation, cheer confetti, state pushes when they change, buzz events). The TV feeds phone input through `input.setRemoteSteer`/`pushRemote`.
+- [x] **Step 4: Write `tests/e2e/controller.mjs`** with `?net=local`: TV page plus two controller pages in the same browser context. Both join; TV shows two chips; the driver phone's GO starts aim, PULL!/LET GO! launch; steer messages move the car's x; the second phone is driver on the next run; CHEER makes confetti (count fx bursts via the dev hook). Then close the driver's page mid-run while it is sending steer 1: within 700 ms the TV's steer is 0 (Review Focus 2). Controller pages at 390×844 and 844×390 do not scroll.
+- [x] **Step 5:** Run `polite node --test round3/tests/roomcode.test.mjs` and `polite node round3/tests/e2e/controller.mjs`. Then a manual check with the real PeerJS cloud: TV page on this machine, controller on a second browser profile, join by code. Note the result in STATUS.
+- [x] **Step 6:** Commit `round3: phone controllers`.
 
 ### Task 11: PWA
 
@@ -490,18 +490,18 @@ Run a local server from the repo root with `python3 -m http.server 8173` (in the
 **Interfaces:**
 - Produces: service worker registered with `navigator.serviceWorker.register('./sw.js', {scope: './'})`; cache name `'jtj3-' + VERSION`.
 
-- [ ] **Step 1:** Icon: an original SVG (a little crate with wheels turning into a jet streak, on `#2A2A44`), rendered to 192, 512 and 180 PNGs by `tools/make-icons.mjs`.
-- [ ] **Step 2:** Manifest: `name "Junk to Jet"`, `short_name "Junk2Jet"`, `start_url "./"`, `scope "./"`, `display "fullscreen"`, `background_color "#1B1B2F"`, `theme_color "#2A2A44"`, icons with a `maskable` purpose for 512. iPad: `apple-touch-icon`, `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style black-translucent`.
-- [ ] **Step 3:** `sw.js`: precache every file of the game (list them; include vendor files) on install; on activate delete only caches whose name starts with `jtj3-` and is not the current one (an older service worker at the repo root may exist; never touch its caches); fetch: cache first for same-origin GETs under the scope, falling back to network; navigation requests fall back to the cached `index.html`. Network requests to the PeerJS server are never cached. The game must also work when its cache is gone (plain network).
-- [ ] **Step 4: Write `tests/e2e/pwa.mjs`:** load the page, wait for `navigator.serviceWorker.ready`, check the registration scope ends with `/round3/`, set the context offline, reload, and the title screen still appears with no errors (the phone panel shows the offline note).
-- [ ] **Step 5:** Run it, pass. Commit `round3: PWA`, then push to `main`.
+- [x] **Step 1:** Icon: an original SVG (a little crate with wheels turning into a jet streak, on `#2A2A44`), rendered to 192, 512 and 180 PNGs by `tools/make-icons.mjs`.
+- [x] **Step 2:** Manifest: `name "Junk to Jet"`, `short_name "Junk2Jet"`, `start_url "./"`, `scope "./"`, `display "fullscreen"`, `background_color "#1B1B2F"`, `theme_color "#2A2A44"`, icons with a `maskable` purpose for 512. iPad: `apple-touch-icon`, `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style black-translucent`.
+- [x] **Step 3:** `sw.js`: precache every file of the game (list them; include vendor files) on install; on activate delete only caches whose name starts with `jtj3-` and is not the current one (an older service worker at the repo root may exist; never touch its caches); fetch: cache first for same-origin GETs under the scope, falling back to network; navigation requests fall back to the cached `index.html`. Network requests to the PeerJS server are never cached. The game must also work when its cache is gone (plain network).
+- [x] **Step 4: Write `tests/e2e/pwa.mjs`:** load the page, wait for `navigator.serviceWorker.ready`, check the registration scope ends with `/round3/`, set the context offline, reload, and the title screen still appears with no errors (the phone panel shows the offline note).
+- [x] **Step 5:** Run it, pass. Commit `round3: PWA`, then push to `main`.
 
 ### Task 12: Fun and polish pass
 
 **Files:**
 - Modify: whatever the checks below need.
 
-- [ ] **Step 1:** Play 15 runs yourself through the dev hook at real speed (or by script with screenshots every second) from a fresh save and check each item below. Fix what fails.
+- [x] **Step 1:** Play 15 runs yourself through the dev hook at real speed (or by script with screenshots every second) from a fresh save and check each item below. Fix what fails.
   - Something is affordable after nearly every run for the first 20 runs.
   - The first evolve arrives by run 9 and feels like an event (flash, sound, name).
   - Every juice item in section 6 is present and visible on the TV view.
@@ -509,14 +509,14 @@ Run a local server from the repo root with `python3 -m http.server 8173` (in the
   - Hitting an obstacle is clearly readable but never frustrating.
   - The BEST gate shows from the second run on.
   - At Skylark speeds (60+ m/s) items are still visible early enough to steer for (fog start, item scale).
-- [ ] **Step 2:** Rerun all unit tests and e2e scripts. Commit `round3: polish`.
+- [x] **Step 2:** Rerun all unit tests and e2e scripts. Commit `round3: polish`.
 
 ### Task 13: Final check and deploy
 
-- [ ] **Step 1:** Run every unit test (`polite node --test round3/tests/`) and every e2e script, one at a time, under `polite`.
-- [ ] **Step 2:** Check the budget: on the TV view with `?fps=1`, calls ≤ 40, tris ≤ 50k, file sizes per section 9 (`du -sh round3/js round3/css round3/vendor`).
-- [ ] **Step 3:** Bump `VERSION` (and so the cache name). Push to `main`. Wait for GitHub Pages, then run `smoke.mjs` and `pwa.mjs` with `BASE=https://technickal1.github.io/sonnet-evolve/round3/`.
-- [ ] **Step 4:** Update STATUS.md: what's done, test results, budgets measured, decisions, known issues, and the **Chromecast check for Nick**: open the URL on the TV with `?tv=1&fps=1`, play 3 runs, read the fps and scale from the overlay.
+- [x] **Step 1:** Run every unit test (`polite node --test round3/tests/`) and every e2e script, one at a time, under `polite`.
+- [x] **Step 2:** Check the budget: on the TV view with `?fps=1`, calls ≤ 40, tris ≤ 50k, file sizes per section 9 (`du -sh round3/js round3/css round3/vendor`).
+- [x] **Step 3:** Bump `VERSION` (and so the cache name). Push to `main`. Wait for GitHub Pages, then run `smoke.mjs` and `pwa.mjs` with `BASE=https://technickal1.github.io/sonnet-evolve/round3/`.
+- [x] **Step 4:** Update STATUS.md: what's done, test results, budgets measured, decisions, known issues, and the **Chromecast check for Nick**: open the URL on the TV with `?tv=1&fps=1`, play 3 runs, read the fps and scale from the overlay.
 
 ---
 

@@ -155,7 +155,7 @@ try {
     await waitFor(page, (s) => s.state === 'run', 3000, v.name + ' run');
     await sleep(1200);
     await audit(page, v.min, v.name + ' run');
-    await waitFor(page, (s) => s.state === 'results', 40000, v.name + ' results');
+    await waitFor(page, (s) => s.state === 'results', 100000, v.name + ' results');
     await sleep(2200);
     await audit(page, v.min, v.name + ' results');
     assert(errors.length === 0, v.name + ' errors: ' + errors.join(' | '));

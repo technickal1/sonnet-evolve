@@ -1,5 +1,5 @@
 // Junk to Jet: constants. Pure module (no DOM, no Three.js).
-export const VERSION = '3.0.0';
+export const VERSION = '3.0.1';
 
 // Section 2. Tier stats; car level adjusts them in economy.carStats().
 export const TIERS = [
