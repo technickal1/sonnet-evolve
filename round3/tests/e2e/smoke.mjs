@@ -3,7 +3,7 @@ const browser = await launchBrowser();
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errors = collectErrors(page);
-  await page.goto(BASE + '?tv=1&fps=1', { waitUntil: 'load' });
+  await page.goto(BASE + '?tv=1&fps=1&net=off', { waitUntil: 'load' });
   await sleep(2000);
   const r = await page.evaluate(() => ({
     calls: window.__jtj.info().calls,
