@@ -44,6 +44,9 @@ export function generateChunk(index, seed) {
   let n = 0;
   const add = (kind, x, z, w, len, variant = 0) => items.push({ id: index + '-' + n++, kind, x, z, w, len, taken: false, variant });
 
+  // A starter row so run 1 (about 50 m) has something to steer for: 4 coins in the centre lane, z 30 to 39.
+  if (index === 0) for (let c = 0; c < 4; c++) add('coin', W.lanes[1], 30 + c * W.coinSpacing, 1, 0);
+
   if (index >= 1) {
     const plan = planFeatures(index, seed);
     const prev = planFeatures(index - 1, seed);

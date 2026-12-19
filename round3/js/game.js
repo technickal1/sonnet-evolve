@@ -93,6 +93,7 @@ export function createGame({ R, world, cam, fx, ui, input, audio, storage, save:
   function refreshGarage() { ui.update('garage', garageData()); pushPhoneState(); }
   function garageAct(act) {
     if (act === 'go') { audio.play('tick'); return startAim(); }
+    if (act === 'mute') return toggleMute();
     if (!act.startsWith('buy-')) return;
     let kind = act.slice(4);
     if (kind === 'car' && save.carLevel >= 4) kind = 'evolve';

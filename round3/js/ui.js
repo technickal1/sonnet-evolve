@@ -62,7 +62,7 @@ export function createUI(root, { tv = false, touch = false } = {}) {
   <div class="scr" id="s-pause" hidden></div>
   <div id="toasts" aria-live="polite"></div>
   <div id="flash"></div>
-  <button id="btn-mute" class="round" data-act="mute" aria-label="Sound on or off" hidden></button>`;
+  <button id="btn-mute" class="round" data-act="mute" data-nav="0,-1" aria-label="Sound on or off" hidden></button>`;
   const $ = (id) => root.querySelector('#' + id);
   const screens = {};
   for (const id of ['title', 'garage', 'aim', 'run', 'results', 'evolve', 'pause']) screens[id] = $('s-' + id);
@@ -70,7 +70,8 @@ export function createUI(root, { tv = false, touch = false } = {}) {
   const cache = {};
 
   // ---------- focus ----------
-  const navEls = () => [...(screens[current] || root).querySelectorAll('[data-nav]')].filter((e) => !e.closest('[hidden]') && e.offsetParent !== null);
+  // The mute button lives outside the screens, so add it by hand: Up from the garage cards reaches it with the D-pad.
+  const navEls = () => [...(screens[current] || root).querySelectorAll('[data-nav]'), ...(current === 'garage' ? [$('btn-mute')] : [])].filter((e) => !e.closest('[hidden]') && e.offsetParent !== null);
   function focusEl(el) {
     root.querySelectorAll('.focus').forEach((e) => e.classList.remove('focus'));
     if (el) { el.classList.add('focus'); lastFocusAct = el.dataset.act; }
@@ -217,7 +218,7 @@ export function createUI(root, { tv = false, touch = false } = {}) {
       if (current !== name) return;
       const act = lastFocusAct;
       renderers[name](data);
-      const el = act && screens[name].querySelector(`[data-act="${act}"]`);
+      const el = act === 'mute' ? $('btn-mute') : act && screens[name].querySelector(`[data-act="${act}"]`);
       focusEl(el || screens[name].querySelector('[data-default]'));
     },
     current: () => current,

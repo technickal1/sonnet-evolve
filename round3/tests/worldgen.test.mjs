@@ -7,9 +7,10 @@ test('chunks are deterministic per (index, seed)', () => {
   assert.notDeepEqual(generateChunk(5, 7), generateChunk(5, 8));
   assert.equal(generateChunk(3, 1).items.every((it) => it.id.startsWith('3-')), true);
 });
-test('chunk 0 is empty of items but has scenery', () => {
+test('chunk 0 has only the starter coin row, plus scenery', () => {
   const c = generateChunk(0, 3);
-  assert.equal(c.items.length, 0);
+  assert.equal(c.items.length, 4);
+  assert.ok(c.items.every((it) => it.kind === 'coin' && it.x === 0 && it.z >= 30 && it.z <= 40));
   assert.ok(c.scenery.length > 10);
 });
 test('the road always has a clear path and obeys spacing rules', () => {

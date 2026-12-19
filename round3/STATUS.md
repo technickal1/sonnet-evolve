@@ -106,3 +106,12 @@ Not changed, for Nick to judge:
 ## Chromecast check for Nick
 
 After task 13: open the live URL on the TV with `?tv=1&fps=1`, play 3 runs, and note the fps and scale from the corner overlay.
+
+## Finishing pass (Sonnet, 2026-12-19), version 3.0.3
+
+Done from the step 4 "not changed" list:
+- **Run 1 has a starter coin row**: 4 coins in the centre lane at z 30 to 39 of chunk 0 (`worldgen.js`; the worldgen test now expects exactly that). Items elsewhere and the pacing model are unchanged.
+- **Mute is reachable with the D-pad** in the garage: press Up from the cards and the mute button takes focus, OK toggles it, Down leaves it (`tests/e2e/mute.mjs`).
+- **VERSION bumped to 3.0.3** in both `js/config.js` and `sw.js` (the unit test checks they match).
+Still open: the hitch when a car model is first built, far items small at top speed, sound volumes unheard, real Chromecast numbers.
+Tests: 37 of 37 unit tests, `smoke.mjs`, `pwa.mjs`, `mute.mjs` pass (headless, software GL).
