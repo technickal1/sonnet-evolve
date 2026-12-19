@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1d3a">
+<title>Sonnet Evolve controller</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: none; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1d3a; color: #fff; font: 700 18px 'Trebuchet MS', system-ui, sans-serif; overscroll-behavior: none; }
+#join, #pad { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 4vmin; gap: 3vmin; }
+#join { align-items: center; justify-content: center; text-align: center; }
+h1 { margin: 0; font-size: 7vmin; } h1 em { color: #F0E442; font-style: normal; }
+#join p { margin: 0; font-size: max(4vmin, 16px); max-width: 30em; }
+#code { font: inherit; font-size: max(12vmin, 40px); letter-spacing: .25em; text-transform: uppercase; width: 8em; max-width: 90vw; text-align: center; padding: .15em; border-radius: .3em; border: .08em solid #56B4E9; background: #112a52; color: #F0E442; }
+button { font: inherit; color: #fff; border: .12em solid rgba(255,255,255,.5); border-radius: .6em; background: #1c3a6e; }
+#go { font-size: max(6vmin, 22px); padding: .5em 1.6em; background: #009E73; }
+#msg { min-height: 1.6em; font-size: max(3.8vmin, 16px); color: #E69F00; }
+#pad { display: none; padding: 3vmin; }
+#st { text-align: center; font-size: max(3.6vmin, 15px); min-height: 1.4em; color: #F0E442; }
+.row { display: flex; gap: 3vmin; flex: 1; min-height: 0; }
+.col { display: flex; flex-direction: column; gap: 3vmin; flex: 1; }
+.pad-btn { flex: 1; font-size: max(6vmin, 20px); display: flex; align-items: center; justify-content: center; letter-spacing: .05em; }
+.pad-btn.on { background: #F0E442; color: #0b1d3a; transform: scale(.97); }
+#b-ok { background: #009E73; font-size: max(9vmin, 28px); } #b-ok.on { background: #F0E442; }
+#b-back { flex: 0 0 auto; padding: .4em 1em; font-size: max(4vmin, 16px); }
+.arrow { font-size: 1.3em; }
+@media (orientation: portrait) { .row { flex-direction: column; } }
+</style>
+</head>
+<body>
+<div id="join">
+  <h1>SONNET <em>EVOLVE</em></h1>
+  <p>Type the 4 letter code shown on the TV to use this phone as a remote.</p>
+  <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" inputmode="text">
+  <button id="go">CONNECT</button>
+  <div id="msg"></div>
+</div>
+<div id="pad">
+  <div id="st">Connecting&hellip;</div>
+  <div class="row">
+    <div class="col">
+      <button class="pad-btn" data-b="up"><span class="arrow">&#9650;</span>&nbsp;UP</button>
+      <div class="row"><button class="pad-btn" data-b="left"><span class="arrow">&#9664;</span></button><button class="pad-btn" data-b="right"><span class="arrow">&#9654;</span></button></div>
+      <button class="pad-btn" data-b="down"><span class="arrow">&#9660;</span>&nbsp;DOWN</button>
+    </div>
+    <div class="col"><button class="pad-btn" id="b-ok" data-b="ok">OK</button><button id="b-back" data-b="back">BACK</button></div>
+  </div>
+</div>
+<script src="vendor/peerjs.min.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { left: 0, right: 0, up: 0, down: 0, ok: 0, back: 0 }, conn = null, peer = null, code = '';
+  var qs = new URLSearchParams(location.search);
+  $('code').value = (qs.get('c') || localStorage.getItem('sevo-code') || '').toUpperCase().slice(0, 4);
+  function send() { if (conn && conn.open) conn.send({ k: 'in', left: state.left, right: state.right, up: state.up, down: state.down, ok: state.ok, back: state.back }); }
+  function connect() {
+    code = $('code').value.trim().toUpperCase();
+    if (code.length !== 4) { $('msg').textContent = 'Enter all 4 letters.'; return; }
+    $('msg').textContent = 'Connecting…'; localStorage.setItem('sevo-code', code);
+    if (peer) { try { peer.destroy(); } catch (e) {} }
+    peer = new Peer(undefined, { debug: 0 });
+    var timer = setTimeout(function () { $('msg').textContent = 'No answer. Check the code and that the TV is on the garage screen.'; }, 9000);
+    peer.on('open', function () {
+      conn = peer.connect('sonnet-evolve-' + code, { reliable: true });
+      conn.on('open', function () { clearTimeout(timer); $('join').style.display = 'none'; $('pad').style.display = 'flex'; $('st').textContent = 'Connected. Press OK on the garage screen.'; send(); });
+      conn.on('data', function (m) {
+        if (!m) return;
+        if (m.k === 'st') $('st').textContent = ({ garage: 'Garage: Left/Right choose, OK buys', aim: 'HOLD OK, let go to launch', drive: 'Steer with Left / Right', results: 'Results: OK to continue', pause: 'Paused' })[m.p] + '   ● ' + m.c;
+      });
+      conn.on('close', function () { $('st').textContent = 'Disconnected. Reconnecting…'; setTimeout(connect, 1500); $('join').style.display = 'none'; });
+    });
+    peer.on('error', function (e) { $('msg').textContent = (e && e.type === 'peer-unavailable') ? 'Code not found. Check the TV screen.' : 'Connection problem: ' + (e && e.type || 'unknown'); });
+  }
+  $('go').addEventListener('click', connect);
+  $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') connect(); });
+  document.querySelectorAll('[data-b]').forEach(function (b) {
+    var n = b.dataset.b;
+    function set(v) { if (state[n] === v) return; state[n] = v; b.classList.toggle('on', !!v); if (v && navigator.vibrate) navigator.vibrate(12); send(); }
+    b.addEventListener('pointerdown', function (e) { b.setPointerCapture && b.setPointerCapture(e.pointerId); set(1); e.preventDefault(); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) { b.addEventListener(ev, function () { set(0); }); });
+    b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  });
+  setInterval(send, 700);   // keep-alive so a dropped packet cannot leave a button stuck
+  if (qs.get('c')) connect();
+})();
+</script>
+</body>
+</html>

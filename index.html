@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1d3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Sonnet Evolve</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="gl" aria-label="Game view"></canvas>
+<div id="touch"></div>
+
+<div id="hud" class="hidden">
+  <div class="hud-tl"><div class="big" id="h-dist">0 m</div><div class="sub" id="h-car">Rusty Roller</div><div class="pips" id="h-pips"></div></div>
+  <div class="hud-tr"><div class="big"><span class="coin-ico"></span> <span id="h-coins">0</span></div><div class="sub" id="h-best">Best 0 m</div></div>
+  <div class="hud-bc"><div class="speed"><span id="h-speed">0</span> <small>km/h</small></div><div class="speedbar"><i id="h-speedbar"></i></div></div>
+</div>
+
+<div id="aim" class="screen hidden">
+  <div class="aim-panel">
+    <div class="aim-title">PULL BACK AND LAUNCH</div>
+    <div class="meter"><i id="a-fill"></i><b id="a-cursor"></b><span class="m-lbl">POWER</span></div>
+    <div class="loft"><span>LOFT</span><div class="loft-steps" id="a-loft"><i></i><i></i><i></i><i></i><i></i></div><span id="a-loft-txt">MID</span></div>
+    <div class="hint" id="a-hint"></div>
+  </div>
+</div>
+
+<div id="garage" class="screen">
+  <div class="top">
+    <div class="logo">SONNET <em>EVOLVE</em></div>
+    <div class="pill code-pill" id="g-code">PHONE REMOTE: starting&hellip;</div>
+    <button class="btn small" data-id="sound" id="g-sound">SOUND ON</button>
+    <div class="pill coin-pill"><span class="coin-ico"></span> <span id="g-coins">0</span></div>
+  </div>
+  <div class="carinfo">
+    <div class="car-name" id="g-car">Rusty Roller</div>
+    <div class="car-blurb" id="g-blurb"></div>
+    <div class="pips" id="g-pips"></div>
+    <div class="car-best" id="g-best">Best run: 0 m</div>
+  </div>
+  <div class="bottom">
+    <div class="cards">
+      <button class="card" data-id="launcher">
+        <svg class="c-ico" viewBox="0 0 48 48"><path d="M10 6 L20 26 L20 44 M38 6 L28 26 L28 44" stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="24" cy="30" r="5" fill="currentColor"/></svg>
+        <div class="c-name">LAUNCHER</div><div class="c-lvl"></div><div class="c-bar"><i></i></div><div class="c-eff"></div><div class="c-buy"></div>
+      </button>
+      <button class="card" data-id="car">
+        <svg class="c-ico" viewBox="0 0 48 48"><path d="M4 32 L8 22 L16 22 L20 14 L32 14 L38 22 L44 24 L44 32 Z" fill="currentColor"/><circle cx="14" cy="34" r="5" fill="#0b1d3a" stroke="currentColor" stroke-width="3"/><circle cx="34" cy="34" r="5" fill="#0b1d3a" stroke="currentColor" stroke-width="3"/></svg>
+        <div class="c-name">CAR</div><div class="c-lvl"></div><div class="c-bar"><i></i></div><div class="c-eff"></div><div class="c-buy"></div>
+      </button>
+      <button class="card" data-id="coins">
+        <svg class="c-ico" viewBox="0 0 48 48"><ellipse cx="24" cy="34" rx="16" ry="6" fill="currentColor"/><ellipse cx="24" cy="26" rx="16" ry="6" fill="currentColor" stroke="#0b1d3a" stroke-width="2"/><ellipse cx="24" cy="18" rx="16" ry="6" fill="currentColor" stroke="#0b1d3a" stroke-width="2"/></svg>
+        <div class="c-name">COINS</div><div class="c-lvl"></div><div class="c-bar"><i></i></div><div class="c-eff"></div><div class="c-buy"></div>
+      </button>
+    </div>
+    <button class="btn go" data-id="launch">LAUNCH <span class="arrow">&#9654;</span></button>
+  </div>
+  <div class="foot" id="g-foot">Left / Right choose &middot; OK buys or starts</div>
+</div>
+
+<div id="results" class="screen hidden">
+  <div class="panel">
+    <div class="r-title" id="r-title">RUN COMPLETE</div>
+    <div class="r-dist" id="r-dist">0 m</div>
+    <div class="r-rows">
+      <div><span>Distance coins</span><b id="r-c1">0</b></div>
+      <div><span>Picked up</span><b id="r-c2">0</b></div>
+      <div><span>Evolve gates</span><b id="r-c3">0</b></div>
+      <div class="total"><span>Total</span><b><span class="coin-ico"></span> +<span id="r-total">0</span></b></div>
+    </div>
+    <div class="r-best" id="r-best"></div>
+    <div class="btnrow"><button class="btn go" data-id="again">AGAIN</button><button class="btn" data-id="garage">GARAGE</button></div>
+  </div>
+</div>
+
+<div id="pause" class="screen hidden">
+  <div class="panel">
+    <div class="r-title">PAUSED</div>
+    <div class="btnrow"><button class="btn go" data-id="resume">RESUME</button><button class="btn" data-id="quit">GARAGE</button></div>
+  </div>
+</div>
+
+<div id="toast" class="hidden"></div>
+<div id="fps" class="hidden"></div>
+<div id="err" class="hidden"></div>
+
+<script src="vendor/peerjs.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
