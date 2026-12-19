@@ -7,7 +7,8 @@ const DROP_MS = 8000;
 const MAX_PLAYERS = 6;
 
 function roomUrl(code, mode) {
-  const u = new URL('controller.html', location.href);
+  // The TV app serves the game from a fake origin; it sets JTJ_BASE to the real web address so phones can reach the controller page.
+  const u = new URL('controller.html', window.JTJ_BASE || location.href);
   u.search = '';
   u.searchParams.set('room', code);
   if (mode === 'local') u.searchParams.set('net', 'local');

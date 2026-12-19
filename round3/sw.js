@@ -1,6 +1,6 @@
 // Junk to Jet service worker (task 11). Caches only names that start with "jtj3-".
 // Keep VERSION equal to js/config.js VERSION (tests/sw.test.mjs checks it and the file list).
-const VERSION = '3.0.3';
+const VERSION = '3.0.4';
 const CACHE = 'jtj3-' + VERSION;
 const FILES = [
   './', 'index.html', 'controller.html', 'manifest.webmanifest',

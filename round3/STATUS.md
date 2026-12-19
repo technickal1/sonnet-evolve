@@ -115,3 +115,5 @@ Done from the step 4 "not changed" list:
 - **VERSION bumped to 3.0.3** in both `js/config.js` and `sw.js` (the unit test checks they match).
 Still open: the hitch when a car model is first built, far items small at top speed, sound volumes unheard, real Chromecast numbers.
 Tests: 37 of 37 unit tests, `smoke.mjs`, `pwa.mjs`, `mute.mjs` pass (headless, software GL).
+
+Version 3.0.4: `js/net.js` builds the phone QR and short URL from `window.JTJ_BASE` when it is set (the TV test app, `~/Projects/junk-to-jet-tv`, sets it to the real Pages address because it serves the game from a fake origin). Without it nothing changes.
