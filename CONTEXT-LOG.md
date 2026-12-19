@@ -21,3 +21,22 @@ Context window: 400,000 tokens. Auto-compact at 92%. Stop threshold I was given:
 - Tokens: calls 2, input 4, output 3,589, cache read 270,288, cache write 1,014
 - Cost: Sonnet $0.065, Opus 5.5 $0.131
 - Context at end: about 140k (35%). No compaction.
+
+## Step 3: implement and push
+
+- Wrote sim, save, audio, input, net, cars, world, ui, main, controller page, PWA files, icons, CSS.
+  Ran headless smoke tests (full run, evolve gate, touch aim and steer, phone controller over PeerJS,
+  six car renders, phone portrait and landscape screenshots), fixed a road winding bug found in the
+  screenshots, merged geometry to cut draw calls from about 110 to about 40, pushed 4 commits, verified the live Pages build.
+- Tokens: calls 43, input 86, output 111,116, cache read 9,443,602, cache write 142,868
+- Cost: Sonnet $2.413 (output $1.111, cache read $0.944, cache write $0.357, input $0.0002), same tokens at Opus 5.5 $4.826
+- Context at end: about 275k of 400k (69%). No compaction, no context loss. Stopped here on purpose,
+  because step 4 would likely cross the 75% line. Step 4 should start in a fresh thread from the repo files.
+- Where the cost went: the fixed prompt, tool and MCP schemas are about 90k tokens that are re-read from cache on
+  every call, so 43 calls cost about 0.4 of the total in cache reads even before any work is added.
+
+## Running total after step 3
+
+- Calls 57, input 118, output 117,965, cache read 11,190,470, cache write 230,802
+- Sonnet $2.876, Opus 5.5 equivalent $5.752
+- Caveat: these totals come from the session transcript and can lag by the last call or two.
