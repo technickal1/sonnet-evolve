@@ -22,7 +22,7 @@ Live (once built): https://technickal1.github.io/sonnet-evolve/round3/
 
 ## Build progress (implementer: tick as you go)
 
-- [ ] Task 1: Scaffold, vendoring and a spinning crate
+- [x] Task 1: Scaffold, vendoring and a spinning crate
 - [ ] Task 2: Config and economy, with the pacing test
 - [ ] Task 3: Physics
 - [ ] Task 4: World generation and save
