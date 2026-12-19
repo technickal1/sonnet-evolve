@@ -115,3 +115,9 @@ $('joinbtn').addEventListener('click', () => {
   window.__ctl = { client, get state() { return lastState; } };
 });
 if (isCode(roomParam) && get('jtj3.name', '')) { /* returning player: still wait for a tap so the browser allows wake lock and vibration */ }
+
+// Offline support: cache the game files (sw.js). Skipped on file: pages and in unsupported browsers.
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const reg = () => navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+  if (document.readyState === 'complete') reg(); else window.addEventListener('load', reg);
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Junk to Jet",
+  "short_name": "Junk2Jet",
+  "description": "Sling a junk car down the road, earn coins, upgrade and evolve it into a jet car.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1B1B2F",
+  "theme_color": "#2A2A44",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

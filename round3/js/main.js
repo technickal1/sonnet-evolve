@@ -66,3 +66,9 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+
+// Offline support: cache the game files (sw.js). Skipped on file: pages and in unsupported browsers.
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const reg = () => navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+  if (document.readyState === 'complete') reg(); else window.addEventListener('load', reg);
+}

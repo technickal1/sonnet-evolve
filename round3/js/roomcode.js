@@ -1,3 +1,4 @@
+import { PALETTE } from './config.js';
 // Room codes and message checks (pure). Section 8.
 export const ALPHABET = 'BCDFGHJKLMNPQRSTVWXZ';
 export function makeCode(rand = Math.random) {
@@ -20,7 +21,7 @@ const isStr = (x, max) => typeof x === 'string' && x.length > 0 && x.length <= m
 export function validMessage(o) {
   if (!o || typeof o !== 'object' || Array.isArray(o) || typeof o.t !== 'string') return false;
   switch (o.t) {
-    case 'hello': return isStr(o.pid, 40) && isStr(o.name, 10) && isStr(o.color, 9) && isStr(o.shape, 10);
+    case 'hello': return isStr(o.pid, 40) && /^[A-Za-z0-9_-]+$/.test(o.pid) && isStr(o.name, 10) && PALETTE.players.includes(o.color) && PALETTE.shapes.includes(o.shape);
     case 'btn': return BUTTONS.includes(o.b);
     case 'steer': return o.s === -1 || o.s === 0 || o.s === 1;
     case 'ping': return true;

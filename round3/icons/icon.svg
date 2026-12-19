@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#2A2A44"/>
+  <!-- jet streaks -->
+  <path d="M40 330 L190 330 M70 372 L190 372 M100 414 L190 414" stroke="#56B4E9" stroke-width="16" stroke-linecap="round" fill="none"/>
+  <!-- crate body -->
+  <rect x="190" y="230" width="230" height="150" rx="16" fill="#E69F00" stroke="#1B1B2F" stroke-width="12"/>
+  <path d="M190 305 H420 M305 230 V380" stroke="#1B1B2F" stroke-width="12" fill="none"/>
+  <path d="M215 250 L395 360 M395 250 L215 360" stroke="#B87600" stroke-width="10" fill="none"/>
+  <!-- wheels -->
+  <circle cx="245" cy="392" r="40" fill="#1B1B2F"/><circle cx="245" cy="392" r="16" fill="#F0E442"/>
+  <circle cx="370" cy="392" r="40" fill="#1B1B2F"/><circle cx="370" cy="392" r="16" fill="#F0E442"/>
+  <!-- jet fin and flame -->
+  <path d="M345 230 L400 150 L420 230 Z" fill="#D55E00" stroke="#1B1B2F" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M420 330 L480 305 L480 355 Z" fill="#F0E442" stroke="#D55E00" stroke-width="8" stroke-linejoin="round"/>
+</svg>

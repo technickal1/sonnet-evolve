@@ -26,3 +26,12 @@ test('invalid messages', () => {
     { t: 'hello', pid: 'p', name: 'ElevenChars', color: '#fff', shape: 'circle' }, { t: 'hello', pid: 'p', name: 'A', color: 1, shape: 'x' }];
   for (const m of bad) assert.equal(validMessage(m), false, JSON.stringify(m));
 });
+
+test('hello rejects colours and shapes outside the palette (they end up in the TV markup)', () => {
+  const base = { t: 'hello', pid: 'p1', name: 'Mia', color: '#E69F00', shape: 'circle' };
+  assert.equal(validMessage(base), true);
+  assert.equal(validMessage({ ...base, color: '"><img src=x>' }), false);
+  assert.equal(validMessage({ ...base, color: '#123456' }), false);
+  assert.equal(validMessage({ ...base, shape: '<script>' }), false);
+  assert.equal(validMessage({ ...base, pid: 'a b"' }), false);
+});

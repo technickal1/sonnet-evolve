@@ -9,7 +9,7 @@ const SHAPES = {
   diamond: '<path d="M12 2 L22 12 L12 22 L2 12 Z"/>',
   heart: '<path d="M12 21 C3 14 2 9 5 6 C7.5 3.5 11 5 12 8 C13 5 16.5 3.5 19 6 C22 9 21 14 12 21 Z"/>',
 };
-export const shapeSvg = (shape, color) => `<svg class="shp" viewBox="0 0 24 24" fill="${color}" stroke="#1B1B2F" stroke-width="2" aria-hidden="true">${SHAPES[shape] || SHAPES.circle}</svg>`;
+export const shapeSvg = (shape, color) => `<svg class="shp" viewBox="0 0 24 24" fill="${/^#[0-9A-Fa-f]{6}$/.test(color) ? color : '#E69F00'}" stroke="#1B1B2F" stroke-width="2" aria-hidden="true">${SHAPES[shape] || SHAPES.circle}</svg>`;
 const I = {
   coin: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#F0E442" stroke="#7A6A00" stroke-width="2.5"/><path d="M12 5.5 L13.7 10 L18.5 10.3 L14.8 13.3 L16 18 L12 15.4 L8 18 L9.2 13.3 L5.5 10.3 L10.3 10 Z" fill="#7A6A00"/></svg>',
   lock: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="11" rx="2.5" fill="#B8B8C4" stroke="#1B1B2F" stroke-width="2"/><path d="M8 10.5 V7.5 a4 4 0 0 1 8 0 V10.5" fill="none" stroke="#1B1B2F" stroke-width="2.5"/></svg>',

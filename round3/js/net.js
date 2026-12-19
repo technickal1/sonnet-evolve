@@ -25,14 +25,16 @@ export function createHost({ mode = 'peer', code, onPlayers = () => {}, onInput 
   const notifyPlayers = () => onPlayers(list());
   const setStatus = (s) => { if (status !== s) { status = s; onStatus(s); } };
 
-  function handle(from, data, sender) {
+  function handle(from, data, sender, src) {
     if (!validMessage(data)) return;
     if (data.t === 'hello') {
       let p = players.get(data.pid);
       if (!p && players.size >= MAX_PLAYERS) return;
+      // A seat belongs to the page that claimed it: a second page may only take it over once the first has gone quiet.
+      if (p && p.src !== undefined && p.src !== src && performance.now() - p.last < 3000) return;
       const isNew = !p;
       p = p || { pid: data.pid };
-      Object.assign(p, { name: data.name, color: data.color, shape: data.shape, last: performance.now(), send: sender });
+      Object.assign(p, { name: data.name, color: data.color, shape: data.shape, last: performance.now(), send: sender, src });
       players.set(p.pid, p);
       sender({ t: 'welcome', pid: p.pid });
       if (isNew) notifyPlayers();
@@ -51,7 +53,7 @@ export function createHost({ mode = 'peer', code, onPlayers = () => {}, onInput 
     channel.onmessage = (e) => {
       const m = e.data;
       if (!m || m.to !== 'host') return;
-      handle(m.from, m.msg, (msg) => channel.postMessage({ to: m.from, from: 'host', msg }));
+      handle(m.from, m.msg, (msg) => channel.postMessage({ to: m.from, from: 'host', msg }), m.from);
     };
     setStatus('ready');
   }
@@ -73,7 +75,7 @@ export function createHost({ mode = 'peer', code, onPlayers = () => {}, onInput 
     peer.on('connection', (conn) => {
       let pid = null;
       const send = (msg) => { try { if (conn.open) conn.send(msg); } catch (e) { /* ignore */ } };
-      conn.on('data', (d) => { if (d && d.t === 'hello') pid = d.pid; handle(pid, d, send); });
+      conn.on('data', (d) => { if (d && d.t === 'hello' && !pid) pid = d.pid; handle(pid, d, send, conn.peer); });
     });
   }
 
