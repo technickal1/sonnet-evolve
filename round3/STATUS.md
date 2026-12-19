@@ -49,6 +49,7 @@ Version 3.0.1. Live: https://technickal1.github.io/sonnet-evolve/round3/ (phone 
 | `tests/e2e/loop.mjs` (title to results, buy, evolve, held OK, hidden tab, layout at 5 screen sizes) | pass: see the "Known issues" note on its run time |
 | `tests/e2e/controller.mjs` (TV plus two phones, join, GO, PULL, steer, cheer, drop, turn order, buy) | pass |
 | `tests/e2e/pwa.mjs` (service worker scope, 38 cached files, offline reload) | pass |
+| Live site (`BASE=https://technickal1.github.io/sonnet-evolve/round3/`): `smoke.mjs` and `pwa.mjs` | pass on 3.0.1 |
 | Real PeerJS cloud (manual script with two pages, no `?net=local`) | host ready in 0.7 s, phone joined in 1.3 s |
 | Pacing (`tests/sim.mjs`, fair player) | evolve on runs 7, 11, 16, 21, 29, 37, 52 (the plan's targets exactly); run 1 = 52 m in 8.4 s; maxed = 3,413 m in 55.8 s |
 
