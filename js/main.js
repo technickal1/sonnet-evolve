@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { newRun, stepRun, runBreakdown, startTier, upgradeCost, launcherSpeed, TIERS, MAX_TIER, MAX_LEVEL, hillH, hillSlope } from './sim.js';
+import { newRun, stepRun, runBreakdown, startTier, upgradeCost, launcherSpeed, predictArc, FINISH, TIERS, MAX_TIER, MAX_LEVEL, hillH, hillSlope } from './sim.js';
 import { loadSave, writeSave } from './save.js';
 import { buildCars } from './cars.js';
 import { World } from './world.js';
@@ -10,6 +10,7 @@ import { net, startHost, broadcast } from './net.js';
 
 const params = new URLSearchParams(location.search);
 const TV = params.has('tv') || (/Android/.test(navigator.userAgent) && !navigator.maxTouchPoints) || /CrKey|Chromecast|AFT|GoogleTV|Google TV|BRAVIA|SMART-TV|SmartTV|Android.*TV/i.test(navigator.userAgent);
+if (TV) document.documentElement.classList.add('tv');
 const COARSE = matchMedia('(pointer: coarse)').matches && !TV;
 const save = loadSave();
 audio.setEnabled(save.sound);
@@ -43,7 +44,7 @@ addEventListener('resize', resize); resize();
 const world = new World(scene, { slots: TV ? 8 : 9, tv: TV });
 const carSet = buildCars();
 const rig = new THREE.Group(); rig.rotation.order = 'YXZ'; rig.add(carSet.root); scene.add(rig);
-let carScale = 1, popT = 0, shake = 0, fovKick = 0;
+let carScale = 1, popT = 0, shake = 0, fovKick = 0, slowT = 0, pullBack = 0, latched = false, okT = 0, arcKey = -1, arcCache = null;
 
 // ---------- state ----------
 let phase = 'garage', run = null, armed = false, held = 0, power = 0, loft = 0.5, pull = 0, lastLoftInput = 0;
@@ -52,21 +53,26 @@ const camPos = new THREE.Vector3(-8, 3.5, -6), camLook = new THREE.Vector3(0, 1.
 const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
 
 function showCar(tier) { carSet.show(tier); }
+function prepWorld() {
+  world.guide = save.runs < 2;           // first two runs: a coin line leads into the first EVOLVE gate
+  world.reset(); world.setFinish(save.stage < FINISH.length ? FINISH[save.stage] : null);
+}
 function toGarage() {
-  phase = 'garage'; run = null; world.reset(); world.slingVisible(true); pull = 0; world.setPull(0);
+  phase = 'garage'; run = null; latched = false; prepWorld(); world.slingVisible(true); pull = 0; world.setPull(0);
   showCar(startTier(save.car)); rig.position.set(0, 0, 0.4); rig.rotation.set(0, 0, 0); carSet.root.userData.shadow.position.y = 0.05;
   audio.engineStop(); engineOn = false;
   ui.show('garage'); ui.garage(save);
 }
 function toAim() {
   run = null;
-  phase = 'aim'; armed = false; aimT = 0; held = 0; power = 0; loft = 0.5; pull = 0;
-  world.reset(); world.slingVisible(true); showCar(startTier(save.car));
+  phase = 'aim'; armed = false; aimT = 0; held = 0; power = 0; loft = 0.5; pull = 0; latched = false; arcKey = -1; slowT = 0; pullBack = 0;
+  prepWorld(); world.slingVisible(true); showCar(startTier(save.car));
   ui.show('aim'); audio.unlock();
 }
 function launch() {
   const carZ = 0.4 + pull * 5.5;
   run = newRun(save, power, loft); run.d = -carZ; run.coinsNow = 0; run._pd = run.d;
+  world.setPreview(null, 0); world.setAir(predictArc(save, power, loft), run.d);
   phase = 'drive'; world.setPull(0); ui.show('drive'); ui.hud(run, save.best, TIERS[run.tier].name, run.v * 3.6, launcherSpeed(save.launcher) * 3.6);
   audio.sfx.launch(); audio.engineStart(); engineOn = true; shake = 0.5; fovKick = 1;
   world.burst(0, 1, -carZ + 2, 0xffffff, 30, 14);
@@ -75,8 +81,9 @@ function endRun() {
   phase = 'results'; audio.engineStop(); engineOn = false;
   const b = runBreakdown(run), newBest = run.d > save.best + 0.5 && run.d > 5;
   if (newBest) save.best = run.d;
+  if (run.finished) save.stage = Math.min(FINISH.length, run.stage + 1);
   save.coins += b.total; save.runs++; save.totalDist += run.d; writeSave(save);
-  ui.results({ d: run.d, c1: b.c1, c2: b.c2, c3: b.c3, total: b.total, best: save.best, newBest, title: run.gates >= 3 ? 'WOW, WHAT A RUN!' : 'RUN COMPLETE' });
+  ui.results({ d: run.d, c1: b.c1, c2: b.c2, c3: b.c3, c4: b.c4, total: b.total, best: save.best, newBest, title: run.finished ? `STAGE ${run.stage + 1} CLEARED!` : run.gates >= 3 ? 'WOW, WHAT A RUN!' : 'RUN COMPLETE' });
   ui.show('results'); audio.sfx.result(); armed = false;
 }
 function buy(kind) {
@@ -135,21 +142,33 @@ function updateAim(dt) {
     loft = Math.max(0, Math.min(1, loft + (input.pressed.up ? 0.25 : -0.25))); audio.sfx.tick();
   }
   if (input.touchActive && input.device === 'touch') loft = Math.max(0, Math.min(1, 0.5 + input.touchDY * 0.5));
-  if (armed && input.held.ok) {
+  if (armed) {
+    // A quick tap of OK latches the pull (some TV remotes report long presses badly); the next OK press fires.
+    if (input.pressed.ok) { if (latched && pull > 0.05) { latched = false; launch(); return; } okT = 0; }
+    if (input.held.ok) okT += dt;
+    if (input.released.ok && !latched && okT > 0 && okT < 0.35 && input.device !== 'touch') latched = true;
+  }
+  const pulling = armed && (input.held.ok || latched);
+  if (pulling) {
     held += dt; pull = Math.min(1, pull + dt * 3);
     const ph = (held * 0.85) % 2; power = ph < 1 ? ph : 2 - ph;     // ping-pong 0..1
     if (Math.floor(held * 12) !== Math.floor((held - dt) * 12)) audio.sfx.pull(power);
   } else if (armed && pull > 0.05) { launch(); return; }
-  else { pull = Math.max(0, pull - dt * 4); if (pull === 0) held = 0; }
+  else { pull = Math.max(0, pull - dt * 4); if (pull === 0) { held = 0; power = 0; } }
   const z = world.setPull(pull);
   rig.position.set(0, 0.1 + pull * 0.15, z); rig.rotation.set(pull * 0.05, 0, 0);
-  ui.aim(power, loft, input.device);
+  // dotted arc: where this pull and loft would fly
+  const pw = pull > 0.05 ? power : 1, key = Math.round(pw * 40) * 10 + Math.round(loft * 4);
+  if (key !== arcKey) { arcKey = key; arcCache = predictArc(save, pw, loft); world.setPreview(arcCache, z); }
+  ui.aim(power, loft, input.device, latched);
 }
 
 function updateDrive(dt) {
   if (input.pressed.back) { pause(); return; }
   const steer = steerAxis();
-  const steps = Math.ceil(dt / (1 / 60)), sdt = dt / steps;
+  let simDt = dt;
+  if (slowT > 0) { slowT -= dt; simDt = dt * 0.4; }       // brief slow-motion after an EVOLVE gate
+  const steps = Math.ceil(simDt / (1 / 60)), sdt = simDt / steps;
   const wasAir = run.air;
   for (let i = 0; i < steps && !run.ended; i++) {
     stepRun(run, sdt, steer);
@@ -158,6 +177,12 @@ function updateDrive(dt) {
   if (!wasAir && run.air) { /* never happens: air only from launch */ }
   if (wasAir && !run.air) { audio.sfx.land(); shake = Math.max(shake, 0.25); world.burst(run.x, run.ground + 0.3, -run.d, 0xd9d2b8, 14, 8); }
   run.coinsNow = runBreakdown(run).total;
+  if (run.justFinished) {
+    run.justFinished = false; ui.toast(`FINISH LINE!\nSTAGE ${run.stage + 1} CLEARED`, 'evolve'); audio.sfx.evolve(); shake = 0.5; fovKick = 1;
+    world.flashRing(run.x, run.ground + 3, -run.d - 2);
+    for (const c of [0xF0E442, 0xCC79A7, 0x56B4E9]) world.burst(run.x, run.ground + 3, -run.d - 4, c, 26, 14);
+  }
+  if (save.runs < 2 && !run.guided && run.d > 80 && run.d < 140 && run.gates === 0) { run.guided = true; ui.toast('Steer into the EVOLVE gate!', 'coin'); }
   if (run.d > 70 && world.sling.visible) world.slingVisible(false);
   // car transform
   const y = run.ground + run.y;
@@ -172,18 +197,32 @@ function updateDrive(dt) {
   if (cur && cur.userData.flame) { const f = 1.6 + Math.sin(clock * 40) * 0.4 + run.v * 0.01; cur.userData.flame.scale.set(0.6, f, 0.6); cur.userData.flame.position.z = 3.5 + f * 0.5; }
   // off-road dust
   if (run.offRoad && run.v > 8 && Math.random() < 0.5) world.burst(run.x, run.ground + 0.2, -run.d + 1.5, 0x9c8a5a, 2, 4);
-  ui.hud(run, save.best, TIERS[run.tier].name, run.v * 3.6, launcherSpeed(save.launcher) * 3.6 * 1.15);
+  ui.hud(run, save.best, TIERS[run.tier].name, run.v * 3.6, launcherSpeed(save.launcher) * 3.6 * 1.15, nextText());
   audio.engineUpdate(run.v, !run.air);
   if (run.ended) endRun();
 }
 
+function nextText() {
+  const parts = [];
+  if (run.tier < MAX_TIER) {
+    let best = 1e9; for (const g of world.gates) if (!g.passed && g.index >= 0 && g.d > run.d) best = Math.min(best, g.d);
+    if (best < 1e9) parts.push(`EVOLVE ${Math.ceil((best - run.d) / 10) * 10} m`);
+  }
+  if (run.finishD != null && !run.finished) parts.push(`FINISH ${Math.max(0, Math.ceil((run.finishD - run.d) / 10) * 10)} m`);
+  return parts.join('   \u00B7   ');
+}
 const cb = {
+  ring(x, y, z) { run.pickups += 10; run.skyRing++; audio.sfx.evolve(); shake = 0.3; world.burst(x, y, z, 0xF0E442, 30, 12); world.flashRing(x, y, z); ui.toast('SKY RING! +20', 'coin'); },
+  ramp(x, y, z) {
+    run.air = true; run.vy = 0.22 * run.v; run.y = Math.max(run.y, 0.9); run.jumps++; shake = 0.3; fovKick = 0.6;
+    audio.sfx.boost(); ui.toast('JUMP!', 'boost'); world.burst(x, y, z, 0xE69F00, 14, 8);
+  },
   coin(x, y, z) { run.pickups++; audio.sfx.coin(); world.burst(x, y, z, 0xF0E442, 5, 5); },
   hit(x, y, z) { run.v *= 0.78; run.vx += (run.x > x ? 1 : -1) * 6; run.hits++; shake = 0.7; audio.sfx.hit(); world.burst(x, y, z, 0xD55E00, 18, 9); ui.toast('BUMP!', 'hit'); },
   pad(x, y, z) { run.v += 14 + run.v * 0.12; run.boosts++; fovKick = 1; shake = 0.2; audio.sfx.boost(); ui.toast('BOOST!', 'boost'); world.burst(x, y + 0.5, z, 0x56B4E9, 16, 8); },
   gate(ok) {
     if (!ok) { ui.toast('MISSED THE GATE', 'hit'); return; }
-    run.gates++; run.v += 8; fovKick = 1;
+    run.gates++; run.v += 8; fovKick = 1; slowT = 0.3; pullBack = 1; world.flashRing(run.x, run.ground + 2, -run.d);
     if (run.tier < MAX_TIER) {
       run.tier++; showCar(run.tier); popT = 0.5; audio.sfx.evolve(); ui.toast('EVOLVE!\n' + TIERS[run.tier].name, 'evolve');
       world.burst(run.x, run.ground + 2, -run.d, 0xCC79A7, 50, 12);
@@ -191,10 +230,13 @@ const cb = {
   },
 };
 
+let lock30 = false, skipFlip = false, skipAcc = 0, slowSec = 0, lockSec = 0;
 let last = performance.now(), fpsAcc = 0, fpsN = 0, lowW = 0, highW = 0, showFps = params.has('fps'), fpsText = '';
 function frame(now) {
   requestAnimationFrame(frame);
   let dt = (now - last) / 1000; last = now; if (dt > 0.1) dt = 0.1; if (dt <= 0) return;
+  // TV frame lock: an uneven 35 to 50 fps judders worse than a steady 30, so render every second frame instead
+  if (lock30) { skipFlip = !skipFlip; if (skipFlip) { skipAcc += dt; return; } dt = Math.min(0.1, dt + skipAcc); skipAcc = 0; }
   clock += dt;
   pollInput();
   if (phase === 'garage' || phase === 'results' || phase === 'pause') menuInput();
@@ -212,7 +254,8 @@ function frame(now) {
   const asp = camera.aspect, k = asp < 1.3 ? 1 + (1.3 - asp) * 1.1 : 1;   // pull the camera back on tall screens
   if (phase === 'drive' || phase === 'pause' || phase === 'results') {
     const v = run ? run.v : 0;
-    const cx = rig.position.x * 0.8, cy = rig.position.y + (4.0 + Math.min(2.5, v * 0.015)) * k, cz = carZ + (9.5 + Math.min(5, v * 0.05)) * k;
+    pullBack = Math.max(0, pullBack - dt * 1.4);
+    const cx = rig.position.x * 0.8, cy = rig.position.y + (4.0 + Math.min(2.5, v * 0.015)) * k, cz = carZ + (9.5 + Math.min(5, v * 0.05) + pullBack * 3.5) * k;
     tmp.set(cx, cy, cz); camPos.lerp(tmp, 1 - Math.exp(-dt * 6.5));
     const gnd = hillH(-camPos.z) + 2.0; if (camPos.y < gnd) camPos.y = gnd;
     tmp2.set(rig.position.x * 0.9, rig.position.y + 1.8, carZ - 14); camLook.lerp(tmp2, 1 - Math.exp(-dt * 8));
@@ -239,12 +282,17 @@ function frame(now) {
   fpsAcc += dt; fpsN++;
   if (fpsAcc >= 1) {
     const fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0;
+    if (TV && clock > 4 && phase !== 'pause') {
+      if (!lock30) { if (fps < 55) { if (++slowSec >= 3) { lock30 = true; lockSec = 0; slowSec = 0; } } else slowSec = 0; }
+      else if (++lockSec >= 30) { lock30 = false; skipAcc = 0; slowSec = 0; }       // try 60 again after 30 calm seconds
+    }
+    const loF = lock30 ? 22 : 26, hiF = lock30 ? 27.5 : 52;
     if (clock < 4 || phase === 'pause') { lowW = 0; highW = 0; }          // skip shader-compile warm-up
-    else if (fps < 26) { lowW++; highW = 0; } else if (fps > 52) { highW++; lowW = 0; } else { lowW = 0; highW = 0; }
+    else if (fps < loF) { lowW++; highW = 0; } else if (fps > hiF) { highW++; lowW = 0; } else { lowW = 0; highW = 0; }
     if (lowW >= 2 && qualityScale > 0.45) { qualityScale *= 0.85; resize(); lowW = 0; }
     if (highW >= 8 && qualityScale < 1) { qualityScale = Math.min(1, qualityScale * 1.1); resize(); highW = 0; }
-    fpsText = `${fps.toFixed(0)} fps  scale ${qualityScale.toFixed(2)}  px ${renderer.getPixelRatio().toFixed(2)}\ncalls ${renderer.info.render.calls}  tris ${renderer.info.render.triangles}  ${TV ? 'TV' : COARSE ? 'touch' : 'desktop'}`;
-    window.__fps = fps; window.__stats = { fps, scale: qualityScale, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, phase };
+    fpsText = `${fps.toFixed(0)} fps${lock30 ? ' (30 lock)' : ''}  scale ${qualityScale.toFixed(2)}  px ${renderer.getPixelRatio().toFixed(2)}\ncalls ${renderer.info.render.calls}  tris ${renderer.info.render.triangles}  ${TV ? 'TV' : COARSE ? 'touch' : 'desktop'}`;
+    window.__fps = fps; window.__stats = { fps, lock30, scale: qualityScale, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, phase };
   }
   if (showFps) ui.fps(fpsText); else document.getElementById('fps').classList.add('hidden');
 

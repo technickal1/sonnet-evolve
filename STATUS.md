@@ -45,3 +45,28 @@ Phone remote: https://technickal1.github.io/sonnet-evolve/controller.html (type 
 - Sound needs a real key or touch press on the big screen to start (browser autoplay rule). If only a phone controller or gamepad is used, the TV page stays silent until the remote is pressed once.
 - Real Chromecast fps, sound quality, iPad Safari and Android PWA install are untested on hardware.
 - Colorblind simulation was not run; shape, pattern and text cues are in place by design.
+
+## Finishing pass (Sonnet, 2026-12-19): OPUS-REVIEW fixes
+
+Bugs fixed (numbers are the review's own):
+1. Runs too long: rolling resistance now grows with distance and hills grow with distance (up to 3x), so
+   headless probes end at 15 to 52 s from L0 to L20 (was up to the 120 s cap). Added a finish line per stage
+   (500, 1000, 1800, 2800, 4000, 5500 m): crossing it pays a bonus and ends the run with a "STAGE n CLEARED" party.
+2. Loft is no longer a trap: forward speed is `v0 * (1 - 0.08 * loft)`, so HIGH costs under 1% distance, and the sky now pays.
+3. Phone controller stuck after a TV reload: the TV keeps its room code in localStorage and retries the same code if the broker still holds it. The phone retries 3 times and then shows the join panel again with a message.
+4. Service worker: `fetch(..., { cache: 'no-cache' })`, and only good (`r.ok`) responses are cached. VERSION is now sevo-v3.
+5. Gate 0 is at x = 0 (it was a miss for a straight car).
+6. OK-hold on a TV remote is still untested on hardware, so the aim now also accepts a quick TAP of OK to start the pull and a second OK to fire (hold and release still works).
+7. TV text: `html.tv` root is `max(3.1vmin, 17px)`; top bar tuned so nothing clips at 960x540, 1280x720 and 1920x1080.
+8. A gate counts at any height (the old 6.5 m ceiling made high launches miss gates 0 and 1).
+Perf: TV frame lock. If fps stays under 55 for 3 s the TV renders every second frame (a steady 30) and retries 60 after 30 s. `?fps` shows "(30 lock)".
+Not done: partial instance-buffer uploads (perf risk 3).
+
+Fun items done: 1 (pacing, finish lines, more bales with distance), 2 (sky coin trail on the real arc, one +20 sky ring at the apex,
+dotted arc preview while aiming), 3 (orange ramps in about a third of chunks; hill-crest launches not done), 4 (gates at 150, 450, 900,
+1500, 2300 m with two bales ahead of each, 0.3 s slow motion, camera pull-back, flash ring, HUD "EVOLVE n m / FINISH n m"),
+5 (coin line into gate 0 and a "Steer into the EVOLVE gate!" prompt on the first two runs).
+Not done: fun 6 (new road each run, biomes), 7 (juice), 8 (QR code), 9 (next-coin hints).
+
+Tests: `tests/e2e/smoke2.mjs` (Playwright, needs a static server on :8173 and `PW_MODULE`) covers TV class, aim tap-latch, sky coins, finish line, results.
+Verified headless only; nothing was measured on the Chromecast.

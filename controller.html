@@ -52,7 +52,7 @@ button { font: inherit; color: #fff; border: .12em solid rgba(255,255,255,.5); b
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var state = { left: 0, right: 0, up: 0, down: 0, ok: 0, back: 0 }, conn = null, peer = null, code = '';
+  var state = { left: 0, right: 0, up: 0, down: 0, ok: 0, back: 0 }, conn = null, peer = null, code = '', timer = 0, reconnecting = false, retries = 0;
   var qs = new URLSearchParams(location.search);
   $('code').value = (qs.get('c') || localStorage.getItem('sevo-code') || '').toUpperCase().slice(0, 4);
   function send() { if (conn && conn.open) conn.send({ k: 'in', left: state.left, right: state.right, up: state.up, down: state.down, ok: state.ok, back: state.back }); }
@@ -62,17 +62,23 @@ button { font: inherit; color: #fff; border: .12em solid rgba(255,255,255,.5); b
     $('msg').textContent = 'Connecting…'; localStorage.setItem('sevo-code', code);
     if (peer) { try { peer.destroy(); } catch (e) {} }
     peer = new Peer(undefined, { debug: 0 });
-    var timer = setTimeout(function () { $('msg').textContent = 'No answer. Check the code and that the TV is on the garage screen.'; }, 9000);
+    timer = setTimeout(function () { $('msg').textContent = 'No answer. Check the code and that the TV is on the garage screen.'; }, 9000);
     peer.on('open', function () {
       conn = peer.connect('sonnet-evolve-' + code, { reliable: true });
-      conn.on('open', function () { clearTimeout(timer); $('join').style.display = 'none'; $('pad').style.display = 'flex'; $('st').textContent = 'Connected. Press OK on the garage screen.'; send(); });
+      conn.on('open', function () { clearTimeout(timer); reconnecting = false; retries = 0; $('join').style.display = 'none'; $('pad').style.display = 'flex'; $('st').textContent = 'Connected. Press OK on the garage screen.'; send(); });
       conn.on('data', function (m) {
         if (!m) return;
         if (m.k === 'st') $('st').textContent = ({ garage: 'Garage: Left/Right choose, OK buys', aim: 'HOLD OK, let go to launch', drive: 'Steer with Left / Right', results: 'Results: OK to continue', pause: 'Paused' })[m.p] + '   ● ' + m.c;
       });
-      conn.on('close', function () { $('st').textContent = 'Disconnected. Reconnecting…'; setTimeout(connect, 1500); $('join').style.display = 'none'; });
+      conn.on('close', function () { retries = 0; $('st').textContent = 'Disconnected. Reconnecting…'; setTimeout(function () { reconnecting = true; connect(); }, 1500); });
     });
-    peer.on('error', function (e) { $('msg').textContent = (e && e.type === 'peer-unavailable') ? 'Code not found. Check the TV screen.' : 'Connection problem: ' + (e && e.type || 'unknown'); });
+    peer.on('error', function (e) {
+      var gone = e && e.type === 'peer-unavailable';
+      if (reconnecting && ++retries < 3) { setTimeout(connect, 2500); return; }   // the TV may be reloading: try a couple more times
+      // give up: show the join panel again so a new code can be typed
+      reconnecting = false; clearTimeout(timer); $('pad').style.display = 'none'; $('join').style.display = 'flex';
+      $('msg').textContent = gone ? 'Code not found. Check the code on the TV screen.' : 'Connection problem: ' + (e && e.type || 'unknown');
+    });
   }
   $('go').addEventListener('click', connect);
   $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') connect(); });

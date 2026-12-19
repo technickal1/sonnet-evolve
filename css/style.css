@@ -1,6 +1,9 @@
 :root { --navy:#0b1d3a; --panel:rgba(8,20,48,.82); --sky:#56B4E9; --yel:#F0E442; --org:#E69F00; --verm:#D55E00; --green:#009E73; --pur:#CC79A7; --blue:#0072B2; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 html { font-size: max(2.3vmin, 15px); }
+html.tv { font-size: max(3.1vmin, 17px); }   /* readable across a living room */
+html.tv .logo { font-size: 1.5rem; } html.tv .code-pill { font-size: .72rem; flex: 1 1 0; min-width: 0; padding: .25em .6em; }
+html.tv .top { gap: .6rem; } html.tv .coin-pill { font-size: 1.3rem; flex: 0 0 auto; white-space: nowrap; } html.tv .top .btn.small { font-size: .85rem; flex: 0 0 auto; white-space: nowrap; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #8cc8f0; color: #fff;
   font-family: 'Trebuchet MS', 'Segoe UI', system-ui, Roboto, sans-serif; font-weight: 700; touch-action: none; overscroll-behavior: none; }
 #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
@@ -57,6 +60,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8cc8f0; col
 #hud .big { font-size: 2.6rem; line-height: 1; }
 #hud .sub { font-size: 1.1rem; margin-top: .2rem; }
 #h-coins { color: var(--yel); }
+#hud .next { color: var(--yel); font-size: 1.15rem; margin-top: .35rem; }
 .speed { font-size: 2.2rem; } .speed small { font-size: .55em; }
 .speedbar { width: 16rem; height: .8rem; background: rgba(0,0,0,.4); border-radius: .5rem; overflow: hidden; margin-top: .2rem; border: .1rem solid rgba(255,255,255,.5); }
 .speedbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--sky), var(--yel)); }

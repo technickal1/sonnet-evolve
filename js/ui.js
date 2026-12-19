@@ -80,7 +80,8 @@ export const ui = {
     else if (net.status === 'connecting') el.textContent = 'PHONE REMOTE: connecting…';
     else el.textContent = 'PHONE REMOTE: offline (remote still works)';
   },
-  hud(run, best, tierName, speedKmh, maxSpeed) {
+  hud(run, best, tierName, speedKmh, maxSpeed, nextTxt) {
+    setText('h-next', nextTxt || '');
     setText('h-dist', `${Math.max(0, Math.floor(run.d))} m`);
     setText('h-coins', String(run.coinsNow));
     setText('h-car', tierName); setText('h-best', `Best ${Math.round(best)} m`);
@@ -89,20 +90,21 @@ export const ui = {
     if (cache.sb !== w) { cache.sb = w; $('h-speedbar').style.width = w + '%'; }
     if (cache.tier !== run.tier) { cache.tier = run.tier; this.setPips('h-pips', run.tier); }
   },
-  aim(power, loft, device) {
+  aim(power, loft, device, latched) {
     const pw = Math.round(power * 100);
     if (cache.pw !== pw) { cache.pw = pw; $('a-fill').style.width = pw + '%'; $('a-cursor').style.left = `calc(${pw}% - .25rem)`; }
     const lv = Math.round(loft * 4);
     if (cache.lv !== lv) { cache.lv = lv; [...$('a-loft').children].forEach((c, i) => c.classList.toggle('on', i <= lv)); }
     setText('a-loft-txt', ['LOW', 'LOW+', 'MID', 'HIGH', 'HIGH+'][lv]);
+    if (latched) { setText('a-hint', 'PULLING. Press OK again to LAUNCH!'); return; }
     const hint = { touch: 'TOUCH and HOLD to pull back, let go to LAUNCH. Drag up or down for loft.',
       phone: 'HOLD OK on your phone, let go to LAUNCH. Up / Down = loft.', pad: 'HOLD A to pull back, let go to LAUNCH. D-pad Up / Down = loft.' }[device]
-      || 'HOLD OK to pull back, let go to LAUNCH. Up / Down = loft.';
+      || 'HOLD OK to pull back, let go to LAUNCH (or tap OK, then tap again). Up / Down = loft.';
     setText('a-hint', hint);
   },
   results(r) {
     setText('r-dist', `${Math.floor(r.d)} m`); setText('r-c1', String(r.c1)); setText('r-c2', String(r.c2)); setText('r-c3', String(r.c3));
-    setText('r-total', String(r.total));
+    setText('r-c4', String(r.c4)); $('r-row4').classList.toggle('hidden', !r.c4); setText('r-total', String(r.total));
     setText('r-best', r.newBest ? '★ NEW BEST DISTANCE! ★' : `Best: ${Math.round(r.best)} m`);
     setText('r-title', r.title);
   },

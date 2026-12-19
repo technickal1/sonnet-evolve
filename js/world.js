@@ -1,13 +1,12 @@
 // The 3D world: endless road built from recycled chunks, scenery, pickups, hazards, gates,
 // sling, far mountains, clouds and a small particle pool. Forward is -Z; "d" is distance along the road.
 import * as THREE from '../vendor/three.module.min.js';
-import { hillH, hillSlope, ROAD_HALF } from './sim.js';
+import { hillH, hillSlope, ROAD_HALF, gateD, gateX } from './sim.js';
 import { mat, mergeParts, vcMatFlat, geos } from './cars.js';
 
 export const CHUNK = 60, ROWS = 15, ROW_LEN = CHUNK / ROWS;
-const MAXC = 26, MAXH = 4, MAXP = 2, MAXT = 18, MAXR = 6;
-export const gateD = (i) => 150 + 210 * i;
-export const gateX = (i) => ((i * 37) % 11) - 5;
+const MAXC = 26, MAXH = 6, MAXP = 2, MAXT = 18, MAXR = 6, MAXRAMP = 1, AIRN = 18, PREVN = 36;
+export { gateD, gateX };
 
 function rng(seed) {
   let a = seed >>> 0;
@@ -38,10 +37,12 @@ function canvasTex(w, h, draw, repeat) {
 export class World {
   constructor(scene, opts) {
     this.scene = scene; this.slotsN = opts.slots || 9; this.tv = !!opts.tv;
-    this.slots = []; this.nextGate = 0; this.gates = []; this.fx = [];
+    this.slots = []; this.nextGate = 0; this.gates = []; this.fx = []; this.guide = false;
+    this.air = { n: 0, d: new Float32Array(AIRN), y: new Float32Array(AIRN), on: new Uint8Array(AIRN), ringOn: 0, ringD: 0, ringX: 0, ringY: 0 };
+    this.finishD = null; this.flashT = 9;
     this.dummy = new THREE.Object3D();
     this.buildSky(); this.buildRoad(); this.buildScenery(); this.buildItems(); this.buildGates();
-    this.buildFar(); this.buildSling(); this.buildParticles();
+    this.buildFar(); this.buildSling(); this.buildParticles(); this.buildExtras();
   }
 
   // ---------- sky, far scenery ----------
@@ -98,7 +99,8 @@ export class World {
       this.slots.push({ index: -999, mesh, geo,
         coinX: new Float32Array(MAXC), coinD: new Float32Array(MAXC), coinY: new Float32Array(MAXC), coinOn: new Uint8Array(MAXC), nCoin: 0,
         hazX: new Float32Array(MAXH), hazD: new Float32Array(MAXH), hazOn: new Uint8Array(MAXH), nHaz: 0,
-        padX: new Float32Array(MAXP), padD: new Float32Array(MAXP), padOn: new Uint8Array(MAXP), nPad: 0 });
+        padX: new Float32Array(MAXP), padD: new Float32Array(MAXP), padOn: new Uint8Array(MAXP), nPad: 0,
+        rampX: new Float32Array(MAXRAMP), rampD: new Float32Array(MAXRAMP), rampOn: new Uint8Array(MAXRAMP), nRamp: 0 });
     }
   }
   buildRoadGeometry(slot, index) {
@@ -157,8 +159,12 @@ export class World {
     const n = this.slotsN;
     const coinG = new THREE.CylinderGeometry(0.95, 0.95, 0.28, 14).rotateX(Math.PI / 2);
     const coinInG = new THREE.CylinderGeometry(0.55, 0.55, 0.36, 14).rotateX(Math.PI / 2);
-    this.coinOut = this.inst(coinG, new THREE.MeshBasicMaterial({ color: 0xF0E442 }), n * MAXC);
-    this.coinIn = this.inst(coinInG, new THREE.MeshBasicMaterial({ color: 0xE69F00 }), n * MAXC);
+    this.coinOut = this.inst(coinG, new THREE.MeshBasicMaterial({ color: 0xF0E442 }), n * MAXC + AIRN);
+    this.coinIn = this.inst(coinInG, new THREE.MeshBasicMaterial({ color: 0xE69F00 }), n * MAXC + AIRN);
+    // ramps: an orange wedge, low end toward the car
+    const rs = new THREE.Shape(); rs.moveTo(0, 0); rs.lineTo(6, 0); rs.lineTo(6, 1.5); rs.closePath();
+    const rg = new THREE.ExtrudeGeometry(rs, { depth: 5.2, bevelEnabled: false }).translate(0, 0, -2.6).rotateY(Math.PI / 2);
+    this.ramps = this.inst(rg, mat(0xE69F00, { flatShading: true }), n * MAXRAMP);
     // hazards: hay bale, a box with straps; the shape plus stripes make it readable without color
     this.bales = this.inst(new THREE.BoxGeometry(1, 1, 1), mat(0xD55E00), n * MAXH);
     this.straps = this.inst(new THREE.BoxGeometry(1, 1, 1), mat(0xffffff), n * MAXH * 2);
@@ -169,6 +175,68 @@ export class World {
       for (let k = 0; k < 3; k++) { const y = 30 + k * 36; g.beginPath(); g.moveTo(24, y + 26); g.lineTo(64, y - 4); g.lineTo(104, y + 26); g.stroke(); }
     });
     this.pads = this.inst(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex }), n * MAXP);
+  }
+
+  // ---------- finish line, sky ring, aim arc dots, evolve flash ----------
+  buildExtras() {
+    const chk = canvasTex(256, 32, (g, w, h) => {
+      for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? '#111' : '#fff'; g.fillRect(i * 16, j * 16, 16, 16); }
+    });
+    const fg = new THREE.Group();
+    const fp = [];
+    for (const sx of [-10.4, 10.4]) fp.push({ geo: geos.box, color: 0xffffff, pos: [sx, 4, 0], scale: [0.8, 8, 0.8] });
+    fg.add(new THREE.Mesh(mergeParts(fp), new THREE.MeshLambertMaterial({ vertexColors: true })));
+    const banner = new THREE.Mesh(new THREE.BoxGeometry(21.6, 2, 0.8), new THREE.MeshBasicMaterial({ map: chk })); banner.position.y = 7.2; fg.add(banner);
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(20, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: chk })); strip.position.y = 0.12; fg.add(strip);
+    fg.visible = false; this.scene.add(fg); this.finish = fg;
+    this.ring = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.38, 8, 20), new THREE.MeshBasicMaterial({ color: 0xF0E442 }));
+    this.ring.visible = false; this.scene.add(this.ring);
+    const pg = new THREE.BufferGeometry();
+    this.prevPos = new Float32Array(PREVN * 3); for (let i = 0; i < PREVN; i++) this.prevPos[i * 3 + 1] = -999;
+    pg.setAttribute('position', new THREE.BufferAttribute(this.prevPos, 3));
+    const dot = canvasTex(32, 32, (c) => { c.fillStyle = '#fff'; c.beginPath(); c.arc(16, 16, 14, 0, 6.3); c.fill(); });
+    this.preview = new THREE.Points(pg, new THREE.PointsMaterial({ size: 0.9, color: 0xF0E442, map: dot, alphaTest: 0.4, sizeAttenuation: true, depthWrite: false }));
+    this.preview.frustumCulled = false; this.scene.add(this.preview);
+    this.flash = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    this.flash.visible = false; this.scene.add(this.flash);
+  }
+  setFinish(d) {
+    this.finishD = d;
+    if (d == null) { this.finish.visible = false; return; }
+    this.finish.position.set(0, hillH(d), -d); this.finish.visible = true;
+  }
+  flashRing(x, y, z) { this.flash.position.set(x, y, z); this.flashT = 0; this.flash.visible = true; }
+  // Dotted preview of the launch arc while aiming. arc: samples {d, y}; carZ: the car's z on the sling.
+  setPreview(arc, carZ) {
+    let k = 0, lastD = -99;
+    if (arc) for (const a of arc) {
+      if (a.d - lastD < 5 || a.y < 0.15 || k >= PREVN) continue; lastD = a.d;
+      this.prevPos[k * 3] = 0; this.prevPos[k * 3 + 1] = a.y + 1.1; this.prevPos[k * 3 + 2] = carZ - a.d; k++;
+    }
+    for (; k < PREVN; k++) this.prevPos[k * 3 + 1] = -999;
+    this.preview.geometry.attributes.position.needsUpdate = true;
+  }
+  // Sky coins and one ring along the real launch arc. startD is the car's distance at launch (negative: behind the line).
+  setAir(arc, startD) {
+    const A = this.air, base = this.slotsN * MAXC;
+    A.n = 0; A.ringOn = 0; this.ring.visible = false;
+    let lastD = -99, apex = null;
+    for (const a of arc) {
+      if (a.y > 3 && (!apex || a.y > apex.y)) apex = a;
+      if (a.y < 1.2 || a.d - lastD < 6 || A.n >= AIRN - 1) continue; lastD = a.d;
+      const k = A.n++; A.d[k] = startD + a.d; A.y[k] = a.y + 1.0; A.on[k] = 1;
+    }
+    for (let k = 0; k < AIRN; k++) {
+      if (k < A.n) { const d = A.d[k], y = hillH(d) + A.y[k]; this.setI(this.coinOut, base + k, 0, y, -d, 1, 1, 1, 0); this.setI(this.coinIn, base + k, 0, y, -d, 1, 1, 1, 0); }
+      else { this.hideI(this.coinOut, base + k); this.hideI(this.coinIn, base + k); }
+    }
+    if (apex) { A.ringOn = 1; A.ringD = startD + apex.d; A.ringX = 0; A.ringY = hillH(A.ringD) + apex.y + 1.0; this.ring.position.set(0, A.ringY, -A.ringD); this.ring.visible = true; }
+    this.coinOut.instanceMatrix.needsUpdate = this.coinIn.instanceMatrix.needsUpdate = true;
+  }
+  clearAir() {
+    const A = this.air, base = this.slotsN * MAXC; A.n = 0; A.ringOn = 0; this.ring.visible = false;
+    for (let k = 0; k < AIRN; k++) { this.hideI(this.coinOut, base + k); this.hideI(this.coinIn, base + k); }
+    this.coinOut.instanceMatrix.needsUpdate = this.coinIn.instanceMatrix.needsUpdate = true;
   }
 
   buildGates() {
@@ -263,7 +331,7 @@ export class World {
   // ---------- chunk population ----------
   populate(slot, index, si) {
     const r = rng(index * 7919 + 13), d0 = index * CHUNK;
-    slot.nCoin = 0; slot.nHaz = 0; slot.nPad = 0;
+    slot.nCoin = 0; slot.nHaz = 0; slot.nPad = 0; slot.nRamp = 0;
     const calm = index < 1;
     // coins
     if (!calm) {
@@ -277,12 +345,27 @@ export class World {
         slot.coinX[k] = Math.max(-9, Math.min(9, x)); slot.coinD[k] = d; slot.coinY[k] = y; slot.coinOn[k] = 1;
       }
     }
-    // hazards and pads
+    // first-run guide: a line of coins leading straight into the first EVOLVE gate
+    if (this.guide) {
+      for (let dd = gateD(0) - 55; dd < gateD(0) - 4; dd += 5) if (dd >= d0 && dd < d0 + CHUNK && slot.nCoin < MAXC) {
+        const k = slot.nCoin++; slot.coinX[k] = gateX(0); slot.coinD[k] = dd; slot.coinY[k] = 1.3; slot.coinOn[k] = 1;
+      }
+    }
+    // hazards and pads: more bales the further out you go
     if (index >= 2) {
-      const nh = Math.floor(r() * 3.2);
+      const nh = Math.min(4, Math.floor(r() * (3.2 + index / 10)));
       for (let i = 0; i < nh && slot.nHaz < MAXH; i++) { const k = slot.nHaz++; slot.hazX[k] = (r() * 2 - 1) * 8; slot.hazD[k] = d0 + 15 + r() * 40; slot.hazOn[k] = 1; }
     }
+    // two bales ahead of every EVOLVE gate, off to the sides so the gate lane stays open
+    for (let g = 0; gateD(g) < d0 + CHUNK + 40; g++) {
+      for (let j = 0; j < 2; j++) {
+        const dd = gateD(g) - 20 - j * 14;
+        if (dd < d0 || dd >= d0 + CHUNK || slot.nHaz >= MAXH) continue;
+        const k = slot.nHaz++; slot.hazX[k] = Math.max(-8, Math.min(8, gateX(g) + (j ? -1 : 1) * (g % 2 ? 1 : -1) * 5)); slot.hazD[k] = dd; slot.hazOn[k] = 1;
+      }
+    }
     if (index >= 1 && r() < 0.5) { const k = slot.nPad++; slot.padX[k] = (r() * 2 - 1) * 6.5; slot.padD[k] = d0 + 12 + r() * 36; slot.padOn[k] = 1; }
+    if (index >= 2 && r() < 0.35) { const k = slot.nRamp++; slot.rampX[k] = (r() * 2 - 1) * 6; slot.rampD[k] = d0 + 8 + r() * 38; slot.rampOn[k] = 1; }
     // write instances
     for (let i = 0; i < MAXC; i++) { const gi = si * MAXC + i;
       if (i < slot.nCoin) { const x = slot.coinX[i], d = slot.coinD[i], y = hillH(d) + slot.coinY[i];
@@ -294,6 +377,9 @@ export class World {
         this.setI(this.straps, gi * 2, x, h + 0.72, -d - 0.45, 2.5, 1.5, 0.22, 0, Math.atan(sl));
         this.setI(this.straps, gi * 2 + 1, x, h + 0.72, -d + 0.45, 2.5, 1.5, 0.22, 0, Math.atan(sl));
       } else { this.hideI(this.bales, gi); this.hideI(this.straps, gi * 2); this.hideI(this.straps, gi * 2 + 1); } }
+    for (let i = 0; i < MAXRAMP; i++) { const gi = si * MAXRAMP + i;
+      if (i < slot.nRamp) { const d = slot.rampD[i]; this.setI(this.ramps, gi, slot.rampX[i], hillH(d), -d, 1, 1, 1, 0, Math.atan(hillSlope(d))); }
+      else this.hideI(this.ramps, gi); }
     for (let i = 0; i < MAXP; i++) { const gi = si * MAXP + i;
       if (i < slot.nPad) { const d = slot.padD[i]; this.setI(this.pads, gi, slot.padX[i], hillH(d) + 0.1, -d, 4.2, 1, 6, 0, Math.atan(hillSlope(d))); }
       else this.hideI(this.pads, gi); }
@@ -312,7 +398,7 @@ export class World {
       this.setI(this.rocks, gi, x, hillH(d) + s * 0.4, -d, s * 1.3, s * 0.8, s, r() * 3); }
     this.trunks.instanceMatrix.needsUpdate = this.tops.instanceMatrix.needsUpdate = this.tops2.instanceMatrix.needsUpdate = true;
     this.rocks.instanceMatrix.needsUpdate = this.coinOut.instanceMatrix.needsUpdate = this.coinIn.instanceMatrix.needsUpdate = true;
-    this.bales.instanceMatrix.needsUpdate = this.straps.instanceMatrix.needsUpdate = this.pads.instanceMatrix.needsUpdate = true;
+    this.bales.instanceMatrix.needsUpdate = this.straps.instanceMatrix.needsUpdate = this.pads.instanceMatrix.needsUpdate = this.ramps.instanceMatrix.needsUpdate = true;
   }
   buildChunk(si, index) {
     const slot = this.slots[si]; slot.index = index;
@@ -323,6 +409,7 @@ export class World {
   reset() {
     this.minIndex = -1;
     for (let i = 0; i < this.slotsN; i++) this.buildChunk(((this.minIndex + i) % this.slotsN + this.slotsN) % this.slotsN, this.minIndex + i);
+    this.clearAir(); this.setFinish(null); this.setPreview(null, 0);
     this.nextGate = 0; this.gates.forEach((g) => { g.index = -1; g.passed = true; g.group.visible = false; }); this.placeGates();
   }
   placeGates() {
@@ -347,6 +434,8 @@ export class World {
     this.far.position.z = carZ; this.far.position.x = 0;
     this.clouds.position.z = carZ; this.clouds.position.x = Math.sin(t * 0.03) * 60;
     this.updateParticles(dt);
+    if (this.flashT < 0.6) { this.flashT += dt; const f = this.flashT; this.flash.scale.setScalar(1 + f * 34); this.flash.material.opacity = Math.max(0, 1 - f / 0.6); this.flash.visible = f < 0.6; }
+    if (this.ring.visible) this.ring.rotation.y = t * 2;
   }
   slotFor(idx) {
     const s = this.slots[((idx % this.slotsN) + this.slotsN) % this.slotsN];
@@ -379,11 +468,29 @@ export class World {
         if (d < d0 - 3.2 || d > d1 + 3.2 || Math.abs(s.padX[i] - run.x) > 2.9 || run.y > 1.2) continue;
         s.padOn[i] = 0; cb.pad(s.padX[i], hillH(d), -d);
       }
+      for (let i = 0; i < s.nRamp; i++) {
+        if (!s.rampOn[i]) continue; const d = s.rampD[i];
+        if (d1 < d + 4.5 || d0 > d + 8 || Math.abs(s.rampX[i] - run.x) > 2.7 || run.air) continue;
+        s.rampOn[i] = 0; cb.ramp(run.x, hillH(d) + 1.5, -d - 5);
+      }
+    }
+    const A = this.air, base = this.slotsN * MAXC;
+    for (let i = 0; i < A.n; i++) {
+      if (!A.on[i]) continue; const d = A.d[i];
+      if (d < d0 - 1.4 || d > d1 + 1.4) continue;
+      if (Math.abs(run.x) > 2.0 || Math.abs(hillH(d) + A.y[i] - cy) > 2.4) continue;
+      A.on[i] = 0; this.hideI(this.coinOut, base + i); this.hideI(this.coinIn, base + i);
+      this.coinOut.instanceMatrix.needsUpdate = this.coinIn.instanceMatrix.needsUpdate = true;
+      cb.coin(0, hillH(d) + A.y[i], -d);
+    }
+    if (A.ringOn && A.ringD <= d1 + 1) {
+      A.ringOn = 0;
+      if (Math.abs(run.x - A.ringX) < 3.4 && Math.abs(run.ground + run.y + 1 - A.ringY) < 3.4) { this.ring.visible = false; cb.ring(0, A.ringY, -A.ringD); }
     }
     for (const g of this.gates) {
       if (g.passed || g.index < 0) continue;
       if (g.d <= d1) {
-        g.passed = true; cb.gate(Math.abs(run.x - g.x) < 4.6 && run.y < 6.5, g);
+        g.passed = true; cb.gate(Math.abs(run.x - g.x) < 4.6, g);
       }
     }
   }

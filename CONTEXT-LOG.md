@@ -54,3 +54,10 @@ Context window: 400,000 tokens. Auto-compact at 92%. Stop threshold I was given:
 
 - Calls 65, input 136, output 131,956, cache read 13,460,900, cache write 246,665
 - Sonnet $3.283, Opus 5.5 equivalent $6.565
+
+## Finishing pass step 1 (Sonnet, 2026-12-19): apply OPUS-REVIEW
+
+- Same session as steps 2 to 5 of the coordinator's list, so these numbers are the session total at the end of step 1.
+- calls 25, input 52, output 42481, cache read 4595951, cache write 178176
+Sonnet $1.330, Opus 5.5 equivalent $2.660
+- Context at end of step 1: about 230k of 1M. No compaction.
