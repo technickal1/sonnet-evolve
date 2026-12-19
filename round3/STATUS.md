@@ -23,10 +23,10 @@ Live (once built): https://technickal1.github.io/sonnet-evolve/round3/
 ## Build progress (implementer: tick as you go)
 
 - [x] Task 1: Scaffold, vendoring and a spinning crate
-- [ ] Task 2: Config and economy, with the pacing test
-- [ ] Task 3: Physics
-- [ ] Task 4: World generation and save
-- [ ] Task 5: Input
+- [x] Task 2: Config and economy, with the pacing test
+- [x] Task 3: Physics
+- [x] Task 4: World generation and save
+- [~] Task 5 (keys.js done, input.js pending): Input
 - [ ] Task 6: Cars and Bolt
 - [ ] Task 7: World rendering, camera and effects
 - [ ] Task 8: Game flow, UI and the full loop
