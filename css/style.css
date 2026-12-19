@@ -113,3 +113,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8cc8f0; col
   .card { padding: .35rem .6rem; } .c-bar { margin: .1rem 0; } .btn.go { font-size: 1.4rem; }
   .r-dist { font-size: 2.6rem; } .panel { padding: .6rem 1.4rem; } .r-best { margin: .1rem 0 .4rem; }
 }
+
+#hud.aiming .hud-bc { display: none; }

@@ -24,6 +24,7 @@ export const ui = {
     screen = name;
     for (const id of ['garage', 'aim', 'results', 'pause']) $(id).classList.toggle('hidden', id !== name);
     $('hud').classList.toggle('hidden', name !== 'drive' && name !== 'aim' && name !== 'pause');
+    $('hud').classList.toggle('aiming', name === 'aim');
     $('touch').style.pointerEvents = (name === 'aim' || name === 'drive') ? 'auto' : 'none';
     if (name === 'garage') fi = FOCUS.garage.indexOf('launch');
     else fi = 0;

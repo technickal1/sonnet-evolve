@@ -207,20 +207,21 @@ function frame(now) {
   // camera
   const carD = run ? run.d : 0, carZ = rig.position.z;
   let fov = 62;
+  const asp = camera.aspect, k = asp < 1.3 ? 1 + (1.3 - asp) * 1.1 : 1;   // pull the camera back on tall screens
   if (phase === 'drive' || phase === 'pause' || phase === 'results') {
     const v = run ? run.v : 0;
-    const cx = rig.position.x * 0.8, cy = rig.position.y + 4.0 + Math.min(2.5, v * 0.015), cz = carZ + 9.5 + Math.min(5, v * 0.05);
+    const cx = rig.position.x * 0.8, cy = rig.position.y + (4.0 + Math.min(2.5, v * 0.015)) * k, cz = carZ + (9.5 + Math.min(5, v * 0.05)) * k;
     tmp.set(cx, cy, cz); camPos.lerp(tmp, 1 - Math.exp(-dt * 6.5));
     const gnd = hillH(-camPos.z) + 2.0; if (camPos.y < gnd) camPos.y = gnd;
     tmp2.set(rig.position.x * 0.9, rig.position.y + 1.8, carZ - 14); camLook.lerp(tmp2, 1 - Math.exp(-dt * 8));
     fovKick = Math.max(0, fovKick - dt * 1.5);
     fov = 62 + Math.min(20, v * 0.18) + fovKick * 6;
   } else if (phase === 'aim') {
-    tmp.set(0, 3.4 + pull * 0.3, carZ + 8.5 + pull * 1.5); camPos.lerp(tmp, 1 - Math.exp(-dt * 5));
+    tmp.set(0, (3.4 + pull * 0.3) * k, carZ + (8.5 + pull * 1.5) * k); camPos.lerp(tmp, 1 - Math.exp(-dt * 5));
     tmp2.set(0, 0.2, carZ - 9); camLook.lerp(tmp2, 1 - Math.exp(-dt * 6));
   } else {
-    const a = 0.75 + 0.35 * Math.sin(clock * 0.35);
-    tmp.set(-Math.sin(a) * 11, 3.6, 0.4 + Math.cos(a) * 11); camPos.lerp(tmp, 1 - Math.exp(-dt * 3));
+    const a = 0.55 + 0.3 * Math.sin(clock * 0.35);
+    tmp.set(-Math.sin(a) * 11 * k, 3.6 * k, 0.4 + Math.cos(a) * 11 * k); camPos.lerp(tmp, 1 - Math.exp(-dt * 3));
     tmp2.set(-2.4, -0.4, -0.6); camLook.lerp(tmp2, 1 - Math.exp(-dt * 5));
   }
   camera.position.copy(camPos);
