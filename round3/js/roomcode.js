@@ -16,7 +16,7 @@ export function isCode(s) {
 export const normalizeCode = (s) => String(s).trim().toUpperCase();
 export const peerId = (code) => 'jtj3-' + normalizeCode(code).toLowerCase();
 
-export const BUTTONS = ['ok', 'back', 'up', 'down', 'left', 'right', 'buy-launcher', 'buy-car', 'buy-coins', 'go', 'cheer'];
+export const BUTTONS = ['ok', 'back', 'up', 'down', 'left', 'right', 'buy-launcher', 'buy-car', 'buy-coins', 'go', 'cheer', 'resume'];
 const isStr = (x, max) => typeof x === 'string' && x.length > 0 && x.length <= max;
 export function validMessage(o) {
   if (!o || typeof o !== 'object' || Array.isArray(o) || typeof o.t !== 'string') return false;

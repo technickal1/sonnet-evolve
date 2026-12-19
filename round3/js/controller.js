@@ -39,7 +39,7 @@ PALETTE.players.forEach((c, i) => {
 });
 
 // ----- play screens -----
-let client = null, driverPid = null, aimPulled = false, lastScreen = '', steerDir = 0, steerTimer = null, lastState = null;
+let client = null, steerDir = 0, steerTimer = null, lastState = null;
 const screens = ['garage', 'aim', 'run', 'okp', 'spec'];
 function show(name) { screens.forEach((s) => { $(s).hidden = s !== name; }); }
 function send(msg) { if (client) client.send(msg); }
@@ -54,8 +54,11 @@ function render(st) {
     $('next').textContent = st.driver ? `${st.driver.name} is driving. Next up: ${st.next}` : '';
     return;
   }
-  if (st.screen !== lastScreen) { aimPulled = false; $('b-aim').textContent = 'PULL!'; }
-  lastScreen = st.screen;
+  // The button label follows the TV (st.aim), so a double tap the TV ignored cannot leave the phone saying the wrong thing.
+  $('b-aim').textContent = st.aim ? 'LET GO!' : 'PULL!';
+  const resume = st.screen === 'pause';
+  $('b-ok').textContent = resume ? 'RESUME' : 'OK';
+  $('b-ok').dataset.b = resume ? 'resume' : 'ok';
   switch (st.screen) {
     case 'title': case 'garage': {
       show('garage');
@@ -69,14 +72,14 @@ function render(st) {
       break;
     }
     case 'aim': show('aim'); break;
-    case 'run': case 'pause': show('run'); break;
+    case 'run': show('run'); break;
     default: show('okp'); break;
   }
 }
 
 // ----- buttons -----
 document.querySelectorAll('[data-b]').forEach((b) => b.addEventListener('click', () => { send({ t: 'btn', b: b.dataset.b }); if (navigator.vibrate) navigator.vibrate(8); }));
-$('b-aim').addEventListener('click', () => { send({ t: 'btn', b: 'ok' }); aimPulled = !aimPulled; $('b-aim').textContent = aimPulled ? 'LET GO!' : 'PULL!'; });
+$('b-aim').addEventListener('click', () => { send({ t: 'btn', b: 'ok' }); if (navigator.vibrate) navigator.vibrate(8); });
 function steer(dir) {
   steerDir = dir; send({ t: 'steer', s: dir });
   clearInterval(steerTimer);

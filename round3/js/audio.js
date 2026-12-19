@@ -2,7 +2,7 @@
 export function createAudio() {
   let ctx = null, master = null, noise = null, isMuted = false;
   let voices = [];
-  let eng = null;
+  let eng = null, lastEng = -1;
 
   function ensure() {
     if (ctx) return true;
@@ -59,6 +59,10 @@ export function createAudio() {
     play(name, opts) { if (!ctx || isMuted || ctx.state !== 'running') return; const f = SOUNDS[name]; if (f) f(opts); },
     engine(speed01, throttle01) {
       if (!ctx || ctx.state !== 'running') return;
+      // Called every frame; the hum only needs retuning about 15 times a second (each call queues two automation events).
+      const now = ctx.currentTime;
+      if (now - lastEng < 0.065 && (speed01 !== 0 || throttle01 !== 0)) return;
+      lastEng = now;
       const level = isMuted ? 0 : throttle01 * 0.05 * (0.4 + speed01);
       if (!eng) {
         if (level <= 0) return;

@@ -139,7 +139,8 @@ export function createClient({ mode = 'peer', code, hello, onMessage = () => {},
       peer.on('open', connect);
       peer.on('error', () => setStatus('connecting'));
       peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) { /* ignore */ } });
-      retry = setInterval(() => { if (status !== 'connected') connect(); }, 2000);
+      // Until the TV answers, keep saying hello: the first one can be refused while a seat is still held by the old page.
+      retry = setInterval(() => { if (status === 'connected') return; if (conn && conn.open) sendRaw(hello); else connect(); }, 2000);
     }
   }
   const ping = setInterval(() => sendRaw({ t: 'ping' }), 2000);

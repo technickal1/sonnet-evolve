@@ -12,7 +12,7 @@ export function createRenderer(canvas, { quality = 'high', showFps = false, gove
 
   let scale = 1, cssW = 1, cssH = 1;
   let fps = 0, ms = 0;
-  let accMs = 0, accN = 0, accT = 0, goodStreak = 0, ignoreUntil = 0, clock = 0;
+  let accMs = 0, accN = 0, accT = 0, goodStreak = 0, ignoreUntil = 0, clock = 0, capScale = 1, capUntil = 0;
   let overlay = null, overlayTimer = 0;
   if (showFps) {
     overlay = document.createElement('div');
@@ -44,9 +44,14 @@ export function createRenderer(canvas, { quality = 'high', showFps = false, gove
     if (accT >= 2) {
       const avg = accMs / accN;
       if (governor) {
-        if (avg > 30) { goodStreak = 0; if (scale > 0.6) setScale(scale - 0.1); }
-        else if (avg < 20) { if (++goodStreak >= 3) { goodStreak = 0; if (scale < 1) setScale(scale + 0.1); } }
-        else goodStreak = 0;
+        if (avg > 30) {
+          goodStreak = 0;
+          if (scale > 0.6) { setScale(scale - 0.1); capScale = scale; capUntil = clock + 90; }
+        } else if (avg < 20) {
+          // After a drop, do not climb back above the level that just worked for 90 s: the garage and aim screens can be cheaper than a run,
+          // so without this every run would start too sharp, stutter, and be stepped down again.
+          if (++goodStreak >= 3) { goodStreak = 0; const top = clock < capUntil ? capScale : 1; if (scale < top - 0.001) setScale(Math.min(top, scale + 0.1)); }
+        } else goodStreak = 0;
       }
       accMs = 0; accN = 0; accT = 0;
     }

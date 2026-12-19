@@ -148,6 +148,33 @@ try {
     console.log('note: escape from aim left state', s.state, '(buy test skipped)');
   }
 
+  // Review fixes: the phone's PULL/LET GO label follows the TV, a phone can resume from pause, and a repeated hello gets the screen again.
+  s = await st(tv);
+  if (s.state === 'garage' && s.driver === 'Ben') {
+    await B.click('#b-go');
+    await waitFor(tv, (x) => x.state === 'aim', 3000, 'aim from B again');
+    await waitVisible(B, 'aim');
+    assert((await B.textContent('#b-aim')).trim() === 'PULL!', 'B shows PULL!');
+    await B.click('#b-aim');
+    await waitFor(tv, (x) => x.aimPhase === 1, 3000, 'meter from B');
+    await B.waitForFunction(() => document.getElementById('b-aim').textContent.trim() === 'LET GO!', null, { timeout: 3000 });
+    await tv.evaluate(() => new Promise((res) => { const t = () => { if (window.__jtj.state().meter >= 0.5) res(); else requestAnimationFrame(t); }; t(); }));
+    await B.click('#b-aim');
+    await waitFor(tv, (x) => x.state === 'run', 3000, 'run from B');
+    await waitVisible(B, 'run');
+    await B.click('.pause');
+    await waitFor(tv, (x) => x.state === 'pause', 3000, 'pause from B');
+    await waitVisible(B, 'okp');
+    assert((await B.textContent('#b-ok')).trim() === 'RESUME', 'B shows RESUME while paused');
+    // a second hello (reload, dropped link) must bring the screen back even though the player list did not change
+    await B.evaluate(() => { document.getElementById('b-ok').textContent = 'STALE'; window.__ctl.client.send({ t: 'hello', pid: 'pB', name: 'Ben', color: '#009E73', shape: 'square' }); });
+    await B.waitForFunction(() => document.getElementById('b-ok').textContent.trim() === 'RESUME', null, { timeout: 3000 });
+    await B.click('#b-ok');
+    await waitFor(tv, (x) => x.state === 'run', 3000, 'resume from B');
+  } else {
+    console.log('note: state was', s.state, s.driver, '(pause/resume test skipped)');
+  }
+
   assert(errors.length === 0, 'no console errors: ' + errors.join(' | '));
   console.log('controller ok');
 } catch (e) {

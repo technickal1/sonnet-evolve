@@ -37,3 +37,23 @@ Work done: tasks 1 to 13 of the plan, about 25 commits on `main` under `round3/`
 Things worth knowing for the review:
 - Two outside reviews came in automatically after commits (a security reviewer): both were about phone messages ending up in the TV's markup and about one phone taking another's seat. Both were real and fixed (palette checks on color and shape, seat bound to its connection) with a new unit test.
 - Process slips on my side: once listed the repo root (file names only, nothing opened) and once ran `node --test` without `polite` before noticing. I did not open OPUS-REVIEW.md, other repos or project memory.
+
+## Step 4: fresh-eyes review (Sonnet 5.5, 2026-12-19)
+
+Prices: Sonnet $2 per million input, $10 output, $2.50 cache write, $0.10 cache read; the Opus 5.5 column is double.
+
+These are **estimates**, not transcript counts: I was told to read nothing outside `round3/`, so I did not open my own session transcript. I took the context size from the session usage tool (about 292k tokens in the window at the last reading, about 50 API calls) and added the calls still to come. Treat the cost as good to roughly plus or minus 25%.
+
+| Tokens (estimated) | Count | Sonnet cost | Same tokens at Opus 5.5 prices |
+|---|---|---|---|
+| Output | about 32,000 | $0.32 | $0.64 |
+| Cache read | about 10,500,000 | $1.05 | $2.10 |
+| Cache write | about 320,000 | $0.80 | $1.60 |
+| Input (uncached) | a few hundred | $0.00 | $0.00 |
+| **Total** | | **about $2.17** | **about $4.34** |
+
+Context loss: none. No compaction; the window peaked near 300k of 400k tokens.
+
+Round 3 running total: Opus plan $2.57 + Sonnet build $5.64 + Sonnet review about $2.17 = **about $10.38**. With the build and review priced as Opus 5.5 it would be $2.57 + $11.28 + about $4.34 = **about $18.19**.
+
+Work done: read the three files, read all of `js/`, `css/`, `controller.html`, `sw.js`; timed the JS side with CPU throttling (1x and 6x); screenshots of the TV flow; fixed the items in STATUS.md "Step 4 review"; ran unit tests, `smoke`, `pwa` and the extended `controller` e2e. Did not rerun `loop.mjs`, `cars.mjs`, `world.mjs` (minutes each under software rendering; nothing they cover changed).

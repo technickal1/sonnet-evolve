@@ -152,7 +152,7 @@ export function createUI(root, { tv = false, touch = false } = {}) {
           ${card('buy-coins', 2, I.coins, 'COINS', `<div class="lv">LV ${c.coins.level}<div class="bar"><i style="transform:scaleX(${c.coins.level / 30})"></i></div></div>`, esc(c.coins.effect), price(c.coins), c.coins.canBuy ? 'afford' : '')}
           <div class="go" data-act="go" data-nav="0,3" data-default>GO!</div>
         </div>
-        ${d.tip ? '<div class="tip">Press GO to launch your car!</div>' : ''}`;
+        ${d.tip ? `<div class="tip">${d.touch ? 'Tap' : 'Press'} GO to launch your car!</div>` : ''}`;
     },
     aim(d) {
       screens.aim.innerHTML = `

@@ -108,6 +108,7 @@ export function createGame({ R, world, cam, fx, ui, input, audio, storage, save:
 
   // ---------- aim ----------
   function startAim() {
+    aim = { phase: 0, t: 0, p: 0, hintShown: false };
     setScreen('aim');
     showCar(save.tier);
     world.reset(nextSeed(), save.best);
@@ -115,7 +116,6 @@ export function createGame({ R, world, cam, fx, ui, input, audio, storage, save:
     camAnchor.z = -1;
     placeCar(0, 0, -1, 0, 0);
     cam.mode('aim');
-    aim = { phase: 0, t: 0, p: 0, hintShown: false };
     input.setTouchMode('tap');
     ui.show('aim', { touch: dev.touch });
     ui.aimMessage(dev.touch ? 'Tap to pull' : 'Press OK to pull');
@@ -127,6 +127,7 @@ export function createGame({ R, world, cam, fx, ui, input, audio, storage, save:
       aim.phase = 1; aim.t = 0;
       ui.aimMessage(dev.touch ? 'Tap to let go!' : 'Press OK to let go!');
       audio.play('stretch');
+      pushPhoneState();
     } else fire(aim.p);
   }
   function fire(p) {
@@ -343,15 +344,18 @@ export function createGame({ R, world, cam, fx, ui, input, audio, storage, save:
   });
 
   // ---------- phones ----------
-  function pushPhoneState() {
-    if (!net) return;
+  function phoneMsg() {
     const evolve = save.carLevel >= 4 && save.tier < 7;
-    const msg = {
+    return {
       t: 'state', screen: state, driver: { pid: driver().pid, name: driver().name, color: driver().color, shape: driver().shape },
-      coins: save.coins, canEvolve: evolve, carName: TIERS[save.tier].name,
+      coins: save.coins, canEvolve: evolve, carName: TIERS[save.tier].name, aim: aim.phase,
       costs: { launcher: upgradeCost('launcher', save), car: evolve ? upgradeCost('evolve', save) : upgradeCost('car', save), coins: upgradeCost('coins', save) },
       next: players[(driverIdx + 1) % players.length].name,
     };
+  }
+  function pushPhoneState() {
+    if (!net) return;
+    const msg = phoneMsg();
     const s = JSON.stringify(msg);
     if (s !== lastPhoneState) { lastPhoneState = s; net.broadcast(msg); }
   }
@@ -364,6 +368,8 @@ export function createGame({ R, world, cam, fx, ui, input, audio, storage, save:
     pushPhoneState();
   }
   function onNetMsg(pid, msg) {
+    // A phone that says hello again (reload, dropped link) must get the current screen, even though the player list did not change.
+    if (msg.t === 'hello') { if (net) net.send(pid, phoneMsg()); return; }
     if (msg.t === 'btn') {
       if (msg.b === 'cheer') return cheer(pid);
       if (pid === driver().pid) input.pushRemote(pid, msg.b);

@@ -9,7 +9,7 @@ Live (once built): https://technickal1.github.io/sonnet-evolve/round3/
 | 1. Make `round3/` | Opus | Done 2026-12-19 |
 | 2. Plan (`PLAN.md`) | Opus, high effort | Done 2026-12-19 |
 | 3. Build from the plan | Sonnet | Done 2026-12-19 (live, all tasks ticked) |
-| 4. Review and fix | Opus or Sonnet (per the coordinator) | Not started |
+| 4. Review and fix | Sonnet, fresh eyes | Done 2026-12-19, version 3.0.2 |
 
 ## Plan summary
 
@@ -52,6 +52,24 @@ Version 3.0.1. Live: https://technickal1.github.io/sonnet-evolve/round3/ (phone 
 | Live site (`BASE=https://technickal1.github.io/sonnet-evolve/round3/`): `smoke.mjs` and `pwa.mjs` | pass on 3.0.1 |
 | Real PeerJS cloud (manual script with two pages, no `?net=local`) | host ready in 0.7 s, phone joined in 1.3 s |
 | Pacing (`tests/sim.mjs`, fair player) | evolve on runs 7, 11, 16, 21, 29, 37, 52 (the plan's targets exactly); run 1 = 52 m in 8.4 s; maxed = 3,413 m in 55.8 s |
+
+## Step 4 review (version 3.0.2)
+
+Found and fixed:
+- **A phone that said hello again got no screen.** A reload or a dropped link rejoins the same seat, the player list does not change, so the TV sent no state and the phone sat on "Waiting for the TV". The TV now answers every hello with the current screen. The PeerJS client also keeps resending hello every 2 s until the TV answers (the first hello can be refused while the old page still holds the seat).
+- **A phone could not resume from pause.** The pause screen on the phone showed the steering buttons. It now shows a big RESUME button (new `resume` button message).
+- **PULL / LET GO label could disagree with the TV** after a double tap the TV ignored (150 ms rule). The label now follows the TV (`aim` field in the state message).
+- **Resolution governor could keep stepping into slowness.** After a drop it climbed back to full scale in the cheaper garage and aim screens, so each run started too sharp. It now will not climb above the level it just dropped to for 90 s.
+- **Engine hum queued two audio automation events every frame.** Now at most about 15 times a second.
+- Garage tip said "Press GO" on touch devices; now "Tap GO".
+
+Checked and fine: JS cost per frame is tiny (game update 0.4 ms average at normal speed, about 3 ms at 6x CPU slowdown; chunk build under 1 ms, about 11 ms at 6x; a full road reset about 90 ms at 6x, once after each run and once at GO). The TV's limit is GPU fill, which only the real Chromecast can show.
+
+Not changed, for Nick to judge:
+- **Run 1 is an empty road.** Chunk 0 has no items (plan), and a first launch goes about 50 m, so the first runs have nothing to steer for until Launcher upgrades push you past 54 m. A single coin row at z 30 to 42 in chunk 0 would give the first run something to steer for. It changes the plan, the worldgen test and the pacing, so I left it.
+- The mute button cannot be reached with the D-pad (M key or touch only).
+- A new car model is built the first time it is shown (about 25 ms here, about 300 ms at 6x slowdown); hidden behind the evolve flash, but it is a hitch.
+- Service worker is cache first: every deploy must bump `VERSION` in both `js/config.js` and `sw.js` (a unit test checks they match), or players keep the old game.
 
 ## Budgets
 
